@@ -21,13 +21,17 @@
     const Mt = K.mats(), Dm = K.matsD(), OM = OB.materiales(), g = new T.Group(); g.visible = false; ctx.escena.add(g); const dummy = new T.Object3D(), R = FX.rng(777);
     const RAD = 30, N = 8;
     // suelo de plaza oscura con anillos de luz y pistas radiales
-    const plaza = new T.Mesh(new T.CircleGeometry(60, 96), K.mS(0xffffff, { roughness: 0.75, metalness: 0.1, map: OB.tex.asfalto(40) })); plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.01; plaza.receiveShadow = true; g.add(plaza);
+    const plaza = new T.Mesh(new T.CircleGeometry(60, 96), K.mS(0xffffff, { roughness: 0.42, metalness: 0.35, map: OB.tex.asfalto(40) })); // asfalto mojado: refleja el neón plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.01; plaza.receiveShadow = true; g.add(plaza);
     [9, 18.5, 44].forEach((r, i) => { const a = new T.Mesh(new T.TorusGeometry(r, 0.06, 6, 160), K.brillo(i === 1 ? 0xc6f432 : 0x56dce6, 2.2)); a.rotation.x = Math.PI / 2; a.position.y = 0.04; g.add(a); });
     const COL = ['#56DCE6', '#ff4fa3', '#ffb020', '#b79cf2', '#7dff8a', '#4fa3ff', '#E8894A', '#e9eef2'];
     const st = []; // estaciones
     const base = (k) => { const a = k / N * Math.PI * 2 + 0.2, G = new T.Group(); G.position.set(Math.cos(a) * RAD, 0, Math.sin(a) * RAD); G.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); g.add(G); return { a, G }; };
     const cartel = (G, txt, col, y = 7.2, w = 9) => { const n = neon(txt, col, w, w * 0.18); n.position.set(0, y, 3.2); G.add(n); return n; };
-    const edificio = (G, w, h, d, color, vidrio = true) => { caja(w, h, d, K.mS(color, { roughness: 0.7 }), 0, h / 2, -d / 2, G); if (vidrio) caja(w - 0.6, h * 0.55, 0.06, Mt.cristal, 0, h * 0.35, 0.03, G); caja(w + 0.4, 0.3, 0.8, Mt.oscuro, 0, h * 0.72, 0.3, G); };
+    // interior de escaparate: lineales con producto de colores bajo luz cálida (textura, no un panel plano)
+    const interior = (sem) => FX.canvas('interior' + sem, 256, (x, n) => { const R2 = FX.rng(sem % 997 + 3), gr = x.createLinearGradient(0, 0, 0, n); gr.addColorStop(0, '#fff4dc'); gr.addColorStop(1, '#b89a72'); x.fillStyle = gr; x.fillRect(0, 0, n, n);
+      for (let f = 0; f < 4; f++) { const y = n * (0.18 + f * 0.2); x.fillStyle = '#5a4a3a'; x.fillRect(0, y + 22, n, 4); for (let i = 0; i < 40; i++) { x.fillStyle = `hsl(${Math.floor(R2() * 360)},70%,${45 + R2() * 20}%)`; x.fillRect(i * n / 40 + 1, y + 22 - 8 - R2() * 12, n / 40 - 2, 22); } }
+      x.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 3; i++) { const px = R2() * n; x.beginPath(); x.ellipse(px, n * 0.9, 9, 26, 0, 0, 7); x.fill(); } }, 1);
+    const edificio = (G, w, h, d, color, vidrio = true) => { caja(w, h, d, K.mS(color, { roughness: 0.7 }), 0, h / 2, -d / 2, G); if (vidrio) { const luz = new T.Mesh(new T.PlaneGeometry(w - 0.8, h * 0.5), new T.MeshBasicMaterial({ map: interior(color), toneMapped: false, color: new T.Color(0.95, 0.95, 0.95) })); luz.position.set(0, h * 0.35, 0.01); G.add(luz); const vi = caja(w - 0.6, h * 0.55, 0.06, Mt.vidrio, 0, h * 0.35, 0.05, G); vi.castShadow = false; } caja(w + 0.4, 0.3, 0.8, Mt.oscuro, 0, h * 0.72, 0.3, G); };
     // 1 · supermercado: lineales de producto, caja con cinta, bolsas que salen
     { const { a, G } = base(0); edificio(G, 12, 6.2, 8, 0x2a2f38); cartel(G, 'OFERTA 3×2', COL[0]);
       const prod = new T.InstancedMesh(new T.BoxGeometry(0.22, 0.3, 0.16), K.mS(0xffffff, { roughness: 0.35 }), 480); const c = new T.Color(); let n = 0;
@@ -87,18 +91,18 @@
     const M = K.montonLluvia({ r: 7.5, h: 4.6, nucleo: 0x6f6a66, semilla: 21, altura: 18, deriva: 5, capas: [{ geo: OB.botella(), mat: OM.pet, pal: OB.PALETA.botella, n: 2600 }, { geo: OB.bolsa(), mat: OM.bolsa, pal: OB.PALETA.bolsa, n: 1600 }, { geo: OB.caja(), mat: OM.pp, pal: OB.PALETA.caja, n: 900 }, { geo: OB.brik(), mat: OM.brik, pal: OB.PALETA.brik || OB.PALETA.caja, n: 1200 }, { geo: OB.cascote(2), mat: OM.hormigon, pal: OB.PALETA.rcd, n: 900 }] });
     g.add(M);
     const holo = neon('TODO VA A ALGÚN SITIO', '#c6f432', 16, 1.6); holo.position.set(0, 11, 0); g.add(holo);
-    const faros = st.map((S, k) => { const l = new T.PointLight(new T.Color(COL[k]), 0, 26, 2); l.position.copy(S.G.position).multiplyScalar(0.86).setY(6); g.add(l); return l; });
+    const faros = st.map((S, k) => { const l = new T.PointLight(new T.Color(COL[k]), 0, 38, 1.6); l.position.copy(S.G.position).multiplyScalar(0.86).setY(6); g.add(l); return l; });
     // cámara: recorrido por las estaciones a golpe de látigo y subida final sobre el anillo
-    const KC = []; st.forEach((S, k) => { const a = S.a, u0 = 0.03 + k * 0.083, ta = a + 0.42, tb = a + 0.3;
-      KC.push([u0, Math.cos(ta) * (RAD - 12), 2.6 + (k % 2) * 1.4, Math.sin(ta) * (RAD - 12), Math.cos(a) * RAD, 4.2, Math.sin(a) * RAD]);
-      KC.push([u0 + 0.06, Math.cos(tb) * (RAD - 9), 3.6, Math.sin(tb) * (RAD - 9), Math.cos(a) * RAD, 4.0, Math.sin(a) * RAD]); });
+    const KC = []; st.forEach((S, k) => { const a = S.a, u0 = 0.03 + k * 0.083, ta = a + 0.3, tb = a + 0.16;
+      KC.push([u0, Math.cos(ta) * (RAD - 19), 4.4 + (k % 2) * 1.6, Math.sin(ta) * (RAD - 19), Math.cos(a) * (RAD - 1), 4.6, Math.sin(a) * (RAD - 1)]);
+      KC.push([u0 + 0.06, Math.cos(tb) * (RAD - 15), 5.4, Math.sin(tb) * (RAD - 15), Math.cos(a) * (RAD - 1), 4.4, Math.sin(a) * (RAD - 1)]); });
     KC.unshift([0, 0, 60, 70, 0, 0, 0]); KC.push([0.74, 18, 30, 42, 0, 3, 0], [0.86, 0, 46, 28, 0, 2, 0], [1, 0, 30, 18, 0, 3, 0]);
     const CHIPS = st.map(S => S.nombre);
     function actualizar(u, t, noche) {
       g.visible = true; const ks = Math.min(N - 1, Math.max(0, Math.floor((u - 0.03) / 0.083))), kG = sm(rango(u, 0.0, 0.82));
       st.forEach((S, k) => S.pintar(t, 1, kG)); flujos.forEach((fl, k) => fl.pintar(t, {}));
       M.pintar(sm(rango(u, 0.12, 0.85)), t); holo.visible = u > 0.72; holo.material.opacity = sm(rango(u, 0.72, 0.8)); holo.lookAt(holo.position.clone().add(new T.Vector3(0, 0, 1)));
-      faros.forEach((l, k) => l.intensity = 30 * noche);
+      faros.forEach((l, k) => l.intensity = 70 * noche);
       const S = st[ks];
       return { K: KC, amb: ['noche', 'noche', 0], rs: 40, ks, h: { ceja: 'El origen del residuo', titulo: 'Usar y tirar.', chips: CHIPS, chip: ks, sub: S.nombre, texto: `${S.sub}. Cada punto del sistema de consumo genera su corriente; todas acaban en el mismo sitio si nadie las gestiona.`, ev: 'hip',
         kpis: [{ l: 'Puntos de generación', v: String(N), c: 'en una sola ciudad', col: 'blanco' }, { l: 'Corrientes', v: '3', c: 'plástico · RCD · palas', col: 'cian' }, { l: 'Destino sin gestión', v: 'vertedero', c: 'o incineración ◇', col: 'ambar' }, { l: 'Lo que cabe hacer', v: 'casas', c: 'D-constructiOn', col: 'lima' }],

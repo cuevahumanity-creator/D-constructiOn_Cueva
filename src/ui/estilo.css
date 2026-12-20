@@ -399,3 +399,13 @@ table.t tr.on td { background: var(--pale2); }
 .ip-a i { font-style: normal; width: 26px; height: 26px; flex: none; display: grid; place-items: center; border: 1px solid var(--line2); color: var(--real); font: 700 13px var(--mono); }
 .ip-a b { display: block; font: 600 13px/1.25 var(--sans); } .ip-a span { font-size: 11px; }
 @media (max-width: 1280px) { .ip-cab { grid-template-columns: 1fr; } .ip-apl { grid-template-columns: repeat(2, 1fr); } }
+
+/* CC 3.8 · catálogo iPath: texturas y modulación */
+.ip-tex { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.ip-t { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 8px; border-radius: 10px; border: 1px solid var(--line, rgba(0,0,0,.12)); background: var(--panel, transparent); color: inherit; cursor: pointer; font: inherit; }
+.ip-t img { width: 100%; aspect-ratio: 1; border-radius: 6px; display: block; }
+.ip-t b { font-size: 12.5px; } .ip-t span { font-size: 11px; opacity: .7; }
+.ip-t.on { border-color: #9bc41f; box-shadow: 0 0 0 2px rgba(198, 240, 77, .45); }
+.ip-ctl { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; font-size: 13px; }
+.ip-ctl label { display: inline-flex; gap: 8px; align-items: center; } .ip-ctl input[type=range] { width: 180px; } .ip-ctl output { font-family: var(--mono, monospace); min-width: 42px; }
+#ipPlano { background: rgba(127, 127, 127, .06); border-radius: 10px; padding: 10px; }

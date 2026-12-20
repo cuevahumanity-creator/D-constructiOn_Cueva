@@ -17,8 +17,8 @@
     const nave = K.nave(62, 26, 11, g, {}); nave.position.set(0, 0, -4);
     { const p = K.panelLED(13, 1.2, 1024); p.escribir(['PREFABRICADO · i-Slab · iPath', 'la plancha reciclada es el molde'], '#c6f432'); p.position.set(-8, 10.0, 8.6); g.add(p); }
     const pg = K.puenteGrua(g, -24, 28, 18, 8.4); pg.position.z = -2; const Z0 = -2; // el puente se mueve en z local = z mundo − Z0
-    const matLosa = MATS.islab.clone(); if (matLosa.map) { matLosa.map = matLosa.map.clone(); matLosa.map.repeat.set(3, 3); matLosa.map.needsUpdate = true; }
-    const matIP = K.mS(0xbdb6aa, { roughness: 0.92, map: OB.tex.hormigon(2) });
+    const matLosa = K.matIPath(1.5, 1.5); // superficie iPath: árido fino, estriado y fibra que asoma (no la cuadrícula)
+    const matIP = K.matIPath(1.5, 0.75);
     const geoBase = K.geoBaseNervada(3.0, 1.5, 0.02), matsPP = PP.slice(0, 8).map(t => V.matPP(t.id));
     // ---------- acopio de planchas PLASTICPeople (llegan cortadas y etiquetadas) ----------
     const SX = -18, SZ = -8; caja(3.4, 0.12, 1.8, Mt.madera, SX, 0.06, SZ, g);
@@ -38,13 +38,18 @@
       const tabicas = [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([a, c]) => { const m = caja(a ? 0.08 : o.L + 0.16, o.canto + 0.06, c ? 0.08 : o.A + 0.16, Dm.guarda, 0, 0, 0, g); m.userData.dest = new T.Vector3(x + a * (o.L / 2 + 0.04), YT + 0.02 + (o.canto + 0.06) / 2, z + c * (o.A / 2 + 0.04)); m.userData.dir = new T.Vector3(a, 0, c); return m; });
       return { G, x, z, YT, o, pieza, planchas, tags, losa, malla, anc, tabicas };
     }
-    const M1 = mesa(-7, -2, { L: 3, A: 3, np: 2, canto: 0.18, armado: true, semilla: 0 }), M2 = mesa(1.5, -2, { L: 3, A: 1.5, np: 1, canto: 0.08, armado: false, semilla: 3 });
+    const M1 = mesa(-7, -2, { L: 3, A: 3, np: 2, canto: 0.18, armado: false, semilla: 0 }), M2 = mesa(1.5, -2, { L: 3, A: 1.5, np: 1, canto: 0.08, armado: false, semilla: 3 });
     // ---------- lectora de la nave (abanico que barre las mesas) ----------
     const lect = new T.Group(); lect.position.set(-3, 7.6, -2); g.add(lect); caja(0.6, 0.35, 0.6, Mt.oscuro, 0, 0, 0, lect); caja(0.62, 0.06, 0.62, K.brillo(0x56dce6, 2), 0, -0.2, 0, lect);
     const abanico = new T.Mesh(new T.ConeGeometry(2.6, 6.6, 4, 1, true), new T.MeshBasicMaterial({ color: 0x56dce6, transparent: true, opacity: 0.12, depthWrite: false, side: T.DoubleSide, toneMapped: false })); abanico.scale.set(1, 1, 0.08); abanico.position.y = -3.4; lect.add(abanico);
     // ---------- planta de hormigón: silo, amasadora y cubo del puente grúa ----------
-    const silo = new T.Group(); silo.position.set(10, 0, 4.2); g.add(silo); cil(1.3, 1.3, 5.5, Mt.blanco, 0, 5.6, 0, silo, 24); cil(1.3, 0.25, 1.6, Mt.blanco, 0, 2.05, 0, silo, 24); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, c]) => caja(0.15, 3.0, 0.15, Mt.gris, a * 1.0, 1.5, c * 1.0, silo));
-    caja(2.4, 1.6, 1.8, Mt.amarillo, 2.6, 0.8, 0, silo); K.motor(silo, 2.6, 1.85, 0.6, 0, 1.1); K.armario(silo, -2.2, 0, 0.6, Math.PI / 2, 0.7, 1.7);
+    const silo = new T.Group(); silo.position.set(14, 0, 4.2); g.add(silo); cil(1.3, 1.3, 5.5, Mt.blanco, 0, 8.2, 0, silo, 24); cil(1.3, 0.25, 1.6, Mt.blanco, 0, 4.65, 0, silo, 24); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, c]) => caja(0.15, 5.6, 0.15, Mt.gris, a * 1.15, 2.8, c * 1.15, silo)); caja(2.6, 0.12, 2.6, Mt.gris, 0, 5.45, 0, silo);
+    caja(2.4, 1.6, 1.8, Mt.amarillo, 2.6, 0.8, 0, silo); K.motor(silo, 2.6, 1.85, 0.6, 0, 1.1); K.armario(silo, 2.6, 0, -1.7, 0, 0.7, 1.7);
+    // dosificador de fibra de acero de neumático reciclado (tolva vibrante que suelta la fibra en el cubo)
+    const dos = new T.Group(); dos.position.set(11.2, 0, 4.2); g.add(dos); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, c]) => caja(0.12, 5.2, 0.12, Mt.gris, a * 0.6, 2.6, c * 0.6, dos));
+    const tolF = K.tolva([0.25, 0.25], [0.8, 0.8], 1.1, K.mS(0x3a3f45, { side: T.DoubleSide, metalness: 0.6, roughness: 0.4 })); tolF.position.y = 5.2; dos.add(tolF); const canal = caja(1.9, 0.12, 0.3, Mt.inox, 1.1, 4.9, 0, dos); canal.rotation.z = -0.28; K.motor(dos, -0.8, 4.6, 0, 0, 0.7);
+    { const p = K.panelLED(2.6, 0.6, 384); p.escribir(['Fibra de acero', 'de neumático reciclado'], '#c6f432'); p.position.set(0, 6.8, 0.4); dos.add(p); }
+    const fibraD = FX.emisor({ n: 360, geo: new T.BoxGeometry(1, 0.06, 0.06), colores: ['#3a3f45', '#55606b', '#2a2e33'], semilla: 117 }); g.add(fibraD);
     const cubo = new T.Group(); g.add(cubo); cil(0.75, 0.75, 1.0, Mt.gris, 0, -0.9, 0, cubo, 18); cil(0.75, 0.18, 0.7, Mt.gris, 0, -1.75, 0, cubo, 18); [-1, 1].forEach(s => caja(0.06, 0.9, 0.06, Mt.amarillo, s * 0.7, -0.2, 0, cubo));
     const chorro = FX.emisor({ n: 700, geo: new T.IcosahedronGeometry(0.5, 0), colores: ['#9c978e', '#8f8a82', '#b1aca2', '#a7a297'], semilla: 111 }); g.add(chorro);
     const fibraC = FX.emisor({ n: 260, geo: new T.BoxGeometry(1, 0.06, 0.06), colores: ['#3a3f45', '#55606b'], semilla: 112 }); g.add(fibraC);
@@ -74,22 +79,22 @@
     const HK = [[0, -12, -2, 6], [0.6, SX, SZ, 6], [0.9, SX, SZ, 2.18], [1.3, SX, SZ, 6], [1.8, -7, -2.75, 6], [2.1, -7, -2.75, 2.47], [2.3, -7, -2.75, 6],
       [2.8, SX, SZ, 6], [3.1, SX, SZ, 2.12], [3.5, SX, SZ, 6], [4.0, -7, -1.25, 6], [4.3, -7, -1.25, 2.47], [4.5, -7, -1.25, 6],
       [5.0, SX, SZ, 6], [5.3, SX, SZ, 2.07], [5.7, SX, SZ, 6], [6.2, 1.5, -2, 6], [6.5, 1.5, -2, 2.47], [6.7, 1.5, -2, 6],
-      [8.2, 10, 4.2, 6], [8.6, 10, 4.2, 4.5], [8.9, 10, 4.2, 6.2], [9.4, -7, -2, 4.6], [11.4, -7, -2, 4.6], [12.0, 1.5, -2, 4.6], [13.6, 1.5, -2, 4.6], [14.2, 10, 4.2, 6.2], [14.5, 10, 4.2, 4.5], [14.8, 10, 4.2, 7],
+      [8.2, 14, 4.2, 6], [8.6, 14, 4.2, 4.0], [8.9, 14, 4.2, 6.2], [9.4, -7, -2, 4.6], [11.4, -7, -2, 4.6], [12.0, 1.5, -2, 4.6], [13.6, 1.5, -2, 4.6], [14.2, 14, 4.2, 6.2], [14.5, 14, 4.2, 4.0], [14.8, 14, 4.2, 7],
       [16.0, -7, -2, 7], [16.5, -7, -2, 3.25], [17.4, -7, -2, 6.6], [19.4, -7, -2, 6.6], [20.6, 18.4, ZS, 6.6], [21.2, 18.4, ZS, 3.45], [21.6, 18.4, ZS, 6.6], [24, 6, -2, 6.6]];
     const gancho = (tc) => { let i = 0; while (i < HK.length - 2 && tc > HK[i + 1][0]) i++; const a = HK[i], b = HK[i + 1], k = sm(cl((tc - a[0]) / Math.max(1e-3, b[0] - a[0]))); return new T.Vector3(lerp(a[1], b[1], k), lerp(a[3], b[3], k), lerp(a[2], b[2], k)); };
     // planchas: [mesa, índice, recogida, depósito]
     const PL = [[M1, 0, 0.95, 2.1], [M1, 1, 3.15, 4.3], [M2, 0, 5.35, 6.5]];
-    const CHIPS = ['Planchas', 'Molde perdido', 'Lectura', 'Armado y fibra', 'Vertido', 'Curado', 'Desmoldeo', 'Dentro de la pieza', 'Acopio J', 'Expedición'];
+    const CHIPS = ['Planchas', 'Molde perdido', 'Lectura', 'Fibra de neumático', 'Vertido', 'Curado', 'Desmoldeo', 'Dentro de la pieza', 'Acopio J', 'Expedición'];
     const tramo = (tc) => tc < 1 ? 0 : tc < 6.8 ? 1 : tc < 8.2 ? 2 : tc < 9.2 ? 3 : tc < 14 ? 4 : tc < 16 ? 5 : tc < 17.4 ? 6 : tc < 19.4 ? 7 : tc < 21.6 ? 8 : 9;
     const aridoRCD = CC && CC.dcon && CC.dcon.opciones ? CC.dcon.opciones({}).aridoRCD : 0.3;
     const TX = [['Llegan las planchas', 'Planchas recicladas de PLASTICPeople de 3 × 1,5 m y 20 mm, ya cortadas y marcadas, cada una con su etiqueta RFID.', 'doc'],
       ['La plancha es el molde', 'El puente grúa las coloca en la mesa: son base, molde perdido y matriz de fabricación de la pieza. Las tabicas cierran el canto: ≈8 cm peatonal y ≈22 cm rodado en iPath; 180 mm en la placa i-Slab sobre plancha ◇.', 'hip'],
       ['La pieza nace con nombre', 'La lectora de la nave lee las etiquetas: la pieza existe en el gemelo antes de ser hormigón.', 'hip'],
-      ['Armado y fibra', 'Malla B 500 S y anclajes de izado en la placa i-Slab; en iPath, HA350 con fibra metálica de neumático reciclado.', 'doc'],
-      ['Vertido sobre la plancha', `Cubo del puente grúa. i-Slab: HA-40 con 20 kg/m³ de fibras (catálogo) y árido RCD del centro de gestión ${Math.round(aridoRCD * 100)} % ◇. iPath: HA350 con 40 kg/m³ de fibra.`, 'hip'],
+      ['Fibra de neumático reciclado', 'Sin malla: el armado es fibra de acero recuperada de neumáticos fuera de uso, dosificada en la amasada. En iPath es dato (HA350 con fibra de neumático); en la placa i-Slab sustituye a la fibra metálica del catálogo ◇.', 'hip'],
+      ['Vertido sobre la plancha', `Cubo del puente grúa con la fibra de neumático ya en la masa. iPath: HA350 con 40 kg/m³ de fibra. i-Slab: HA-40 (catálogo) con árido RCD del centro de gestión ${Math.round(aridoRCD * 100)} % ◇. La superficie sale con la textura iPath: estriado antideslizante sobre árido fino.`, 'hip'],
       ['Curado', 'Vibrado, fratasado y curado bajo lona con humedad controlada hasta la resistencia de desmoldeo ◇.', 'hip'],
       ['Desmoldeo e izado', 'Se abren las tabicas y el puente grúa iza por los anclajes: plancha y losa salen como una sola pieza bicomponente.', 'doc'],
-      ['Dentro de la pieza', 'Losa de hormigón con fibra, armado, etiquetas embebidas y planchas recicladas de 20 mm con nervios debajo. Huecos y pasantes guardan las mismas coordenadas en cada capa.', 'doc'],
+      ['Dentro de la pieza', 'Losa de hormigón armada con fibra de acero de neumático reciclado, superficie iPath, anclajes y etiquetas embebidas, y planchas recicladas de 20 mm con nervios debajo. Sin malla: todo el acero es fibra recuperada.', 'doc'],
       ['Acopio por formatos J', 'J1 1,5 × 1,5 · J2 3 × 1,5 · J4 3 × 3 · J6 4,5 × 3 · J8 6 × 3 m: la misma serie de i-Slab y de iPath.', 'doc'],
       ['Expedición a obra', 'Las J2 iPath salen bajo el arco lector hacia la obra de la Natura: serán el anillo perimetral por el que circulan los robots de montaje.', 'hip']];
     const K0 = [[0, -22, 15, 26, -5, 1, -3], [0.1, -14, 5.6, 6.5, -10, 1.2, -4], [0.22, -11.5, 4.6, 4.4, -6.5, 1.2, -2], [0.32, -2.5, 5.0, 5.0, -3, 1.4, -2], [0.44, -9.8, 4.4, 3.4, -7, 1.1, -2],
@@ -122,9 +127,10 @@
         // vibrado
         const vib = tc > p0 && tc < p1 + 0.6 ? Math.sin(t * 90) * 0.004 : 0; M.G.position.y = vib; });
       // cubo de hormigón y chorro con fibra
-      const conCubo = tc > 8.6 && tc < 14.5; cubo.visible = tc > 7.5 && tc < 15.5; cubo.position.copy(conCubo ? H : new T.Vector3(10, 4.5, 4.2)); if (conCubo) cubo.position.y = H.y;
+      const conCubo = tc > 8.6 && tc < 14.5; cubo.visible = tc > 7.5 && tc < 15.5; cubo.position.copy(conCubo ? H : new T.Vector3(14, 4.0, 4.2)); if (conCubo) cubo.position.y = H.y;
       let vert = null; pour.forEach(([M, p0, p1]) => { if (tc > p0 && tc < p1) { const k = (tc - p0) / (p1 - p0); vert = { M, k }; } });
       if (vert) { const M = vert.M, sw = Math.sin(vert.k * Math.PI * 3); cubo.position.x = M.x + sw * (M.o.L / 2 - 0.4); cubo.position.z = M.z + Math.cos(vert.k * Math.PI * 1.5) * (M.o.A / 2 - 0.4); pg.mover(cubo.position.x, cubo.position.z - Z0, cubo.position.y); }
+      fibraD.pintar(tc, { origen: [13.3, 4.5, 4.2], caja: [0.2, 0.05, 0.2], vel: [0.5, -0.5, 0], disp: [0.2, 0.2, 0.2], g: -9.81, vidaA: 0.35, vidaB: 0.45, densidad: tc > 8.1 && tc < 8.95 ? 1 : 0, tope: 3.5, escala: 0.06, giro: 10 });
       const yC = vert ? yBase(vert.M) + 0.02 + vert.M.o.canto * vert.k : 0;
       chorro.pintar(tc, { origen: [cubo.position.x, cubo.position.y - 2.2, cubo.position.z], caja: [0.2, 0.05, 0.2], vel: [0, -1.5, 0], disp: [0.25, 0.2, 0.25], g: -9.81, vidaA: 0.25, vidaB: 0.35, densidad: vert ? 1 : 0, tope: yC, escala: 0.06, giro: 4 });
       fibraC.pintar(tc, { origen: [cubo.position.x, cubo.position.y - 2.2, cubo.position.z], caja: [0.15, 0.05, 0.15], vel: [0, -1.5, 0], disp: [0.3, 0.2, 0.3], g: -9.81, vidaA: 0.25, vidaB: 0.35, densidad: vert ? 1 : 0, tope: yC, escala: 0.035, giro: 9 });
@@ -143,14 +149,15 @@
       ops[1].position.set(M2.x + 2.2, 0, M2.z + 1.3); ops[1].rotation.y = Math.PI + 0.5; ops[1].pose(tc > 13.8 && tc < 15.2 ? 'mando' : 'pie', t * 0.6);
       ops[2].position.set(15.5, 0, -6.4); ops[2].rotation.y = Math.PI / 2; ops[2].pose('leer');
       const i = tramo(tc);
-      const kpis = [{ l: 'Plancha base', v: '20 mm', c: 'PLASTICPeople · molde perdido', col: 'blanco' }, { l: 'Losa iPath', v: '8 / 22 cm', c: 'peatonal / rodado · HA350 + fibra', col: 'cian' },
+      const kpis = [{ l: 'Plancha base', v: '20 mm', c: 'PLASTICPeople · molde perdido', col: 'blanco' }, { l: 'Fibra de neumático', v: '40 kg/m³', c: 'acero recuperado · HA350 iPath', col: 'cian' },
         { l: 'Modelo material', v: `${IP.MODELO_M2.plasticoKg} kg/m²`, c: `plástico · ${IP.MODELO_M2.masaKg} kg/m² de masa (Aspe)`, col: 'lima' }, { l: 'Árido RCD', v: Math.round(aridoRCD * 100) + ' %', c: 'del árido grueso de i-Slab ◇', col: 'ambar' }];
       const pts = [];
       if (i === 0) pts.push({ p: new T.Vector3(SX, 1.4, SZ), t: 'Planchas etiquetadas', d: '3 × 1,5 m · RFID' });
       if (i === 1) pts.push({ p: new T.Vector3(M1.x, 1.6, M1.z), t: 'Mesa i-Slab J4', d: 'dos planchas como molde ◇' }, { p: new T.Vector3(M2.x, 1.4, M2.z), t: 'Mesa iPath J2', d: 'una plancha · 8 cm' });
       if (i === 2) pts.push({ p: new T.Vector3(lect.position.x, 7.2, -2), t: 'Lectora de nave', d: 'la pieza nace con nombre' });
       if (i === 4) pts.push({ p: cubo.position.clone().add(new T.Vector3(0, 0.4, 0)), t: 'Cubo', d: 'hormigón con fibra' });
-      if (i === 7) pts.push({ p: M1.losa.position.clone().add(new T.Vector3(0, 0.5, 0)), t: 'Losa con fibra', d: 'armado y anclajes' }, { p: M1.planchas[0].position.clone().add(new T.Vector3(0, -0.2, 0)), t: 'Planchas con nervios', d: '20 mm · etiquetas embebidas' });
+      if (i === 3) pts.push({ p: new T.Vector3(11.2, 6.2, 4.2), t: 'Dosificador de fibra', d: 'acero de neumático reciclado' });
+      if (i === 7) pts.push({ p: M1.losa.position.clone().add(new T.Vector3(0, 0.5, 0)), t: 'Losa con fibra de neumático', d: 'superficie iPath · sin malla' }, { p: M1.planchas[0].position.clone().add(new T.Vector3(0, -0.2, 0)), t: 'Planchas con nervios', d: '20 mm · etiquetas embebidas' });
       if (i === 8) pts.push({ p: new T.Vector3(18.4, 2.0, ZS), t: 'Pila J4', d: 'acopio por formato' });
       if (i === 9) pts.push({ p: new T.Vector3(34, 5.4, 12), t: 'Arco lector', d: 'salida identificada' });
       return { K: K0, amb: ['taller', 'taller', 0], rs: 20, h: { ceja: 'i-Slab · iPath · prefabricado', titulo: 'La plancha es el molde.', chips: CHIPS, chip: i, sub: TX[i][0], texto: TX[i][1], ev: TX[i][2], kpis, puntos: pts, fuente: 'Proceso según el prefabricador del Puerto (CUEVA) · iPath: catálogo y Aspe v21' } };

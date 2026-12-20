@@ -56,10 +56,12 @@
     const geoBot = OB.botella(), geoPaj = OB.pajita();
     // CC 3.7: los montones se forman por lluvia real (K.montonLluvia): cada objeto cae, toca el talud y se queda; los primeros
     // quedan enterrados. Mismo volumen aparente y mismo talud que antes.
-    const lluvioso = (V, xC, zC, geo, mat, pal, n, colorInt, semilla) => { const r = radioMonton(V), h = r * tan, gm = TR.kit.montonLluvia({ r, h, capas: [{ geo, mat, pal, n }], nucleo: colorInt, semilla, altura: Math.max(16, h * 2.6), deriva: r * 0.5 }); gm.position.set(xC, yT, zC); g.add(gm); gm.visible = false; return gm; };
+    const lluvioso = (V, xC, zC, geo, mat, pal, n, colorInt, semilla) => { const r = radioMonton(V), h = r * tan, gm = TR.kit.montonLluvia({ r, h, capas: [{ geo, mat, pal, n }], nucleo: colorInt, semilla, altura: Math.max(18, h * 2.4), deriva: r * 0.6, dk: 0.26, chorro: Math.max(1.2, r * 0.24), lluvia: 0.3 }); gm.position.set(xC, yT, zC); g.add(gm); gm.visible = false; return gm; };
     const MB = lluvioso(cifras.vBot, rCasa + radioMonton(cifras.vBot) + 6, -2, geoBot, M.pet, OB.PALETA.botella, 11000, 0x9fc6d6, 5);
     const MP = lluvioso(cifras.vPaj, -(rCasa + radioMonton(cifras.vPaj) + 6), 4, geoPaj, M.pajita, OB.PALETA.pajita, 18000, 0xd9cfc4, 7);
-    const lluviaB = { visible: false, pintar() {} }, lluviaP = { visible: false, pintar() {} };
+    // lluvia de primer plano alrededor de la cámara: los objetos caen, rebotan y quedan en la hierba (la potencia está cerca)
+    const lluviaB = FX.emisor({ n: 2200, geo: geoBot, colores: OB.PALETA.botella.concat(['#2f7fd0', '#1f9e6a', '#e8e8e8']), rugosidad: 0.12, semilla: 41 }), lluviaP = FX.emisor({ n: 2800, geo: geoPaj, colores: ['#ffffff', '#ff8a8a', '#8ad08a', '#8ab4ff', '#f2c14e'], semilla: 43 });
+    g.add(lluviaB, lluviaP);
     function crecer(Mn, k, t) { Mn.visible = k > 0.001; if (Mn.visible) Mn.pintar(k, t || 0); }
 
     // ---------- 3 · balas prensadas apiladas ----------
@@ -73,7 +75,8 @@
     // ---------- transformación: objetos → escamas → casa ----------
     const TIPOS = [['silla', OB.silla(true), M.pp, 720], ['botella', geoBot, M.pet, 700], ['brik', OB.brik(), M.brik, 480], ['bolsa', OB.bolsa(), M.bolsa, 480], ['caja', OB.caja(), M.pp, 280]];
     const TF = new T.Group(); TF.visible = false; escena.add(TF);
-    const objs = TIPOS.map(([k, geo, mat, n], ti) => { const im = OB.instancias(geo, mat, n, OB.PALETA[k] || OB.PALETA.silla, 50 + ti); TF.add(im); const s = new Float32Array(n * 8); for (let i = 0; i < s.length; i++) s[i] = R(); return { k, im, n, s }; });
+    const plas = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.36, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.22, sheen: 0.2, side: T.DoubleSide }); // polipropileno con brillo
+    const objs = TIPOS.map(([k, geo, mat, n], ti) => { const im = OB.instancias(geo, k === 'silla' || k === 'caja' ? plas : mat, n, OB.PALETA[k] || OB.PALETA.silla, 50 + ti); im.castShadow = true; im.receiveShadow = true; TF.add(im); const s = new Float32Array(n * 8); for (let i = 0; i < s.length; i++) s[i] = R(); return { k, im, n, s }; });
     const NF = objs.reduce((a, o) => a + o.n, 0) * 3, escamas = new T.InstancedMesh(FX.geoEscama(), new T.MeshStandardMaterial({ roughness: 0.45, side: T.DoubleSide }), NF); escamas.frustumCulled = false; escamas.castShadow = true; TF.add(escamas);
     { const c = new T.Color(); for (let i = 0; i < NF; i++) { c.set(OB.PALETA.escama[Math.floor(R() * OB.PALETA.escama.length)]); escamas.setColorAt(i, c); } }
     // destinos: puntos sobre las caras de las piezas de la casa (pesados por área)

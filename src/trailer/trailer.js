@@ -1,4 +1,4 @@
-/* D-constructiOn · tráiler navegable (CC 3.7).
+/* D-constructiOn · tráiler navegable (CC 3.8).
    Guion en catorce capítulos y cuatro actos (el residuo, la industria, la casa, el ciclo); cada uno es una función determinista del tiempo global (las físicas se hornean al cargar), así
    que el tráiler se puede saltar, rebobinar, pausar y mirar con cámara libre sin perder el estado. Las casas, la obra, los
    robots y los balances salen del núcleo de la plataforma (traductor Nanca → casa.generar → análisis → montaje →
@@ -217,7 +217,7 @@
     ladoA(cx - hx + 0.75, cz - hz, cx + hx - 0.75, cz - hz); ladoA(cx + hx, cz - hz + 0.75, cx + hx, cz + hz - 0.75); ladoA(cx + hx - 0.75, cz + hz, cx - hx + 0.75, cz + hz); ladoA(cx - hx, cz + hz - 0.75, cx - hx, cz - hz + 0.75);
     [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => An.push({ x: cx + a * hx, z: cz + b * hz, rot: 0, l: 1.47, a: 1.47, f: 'J1' }));
     An.forEach(p => p.ang = Math.atan2(p.z - cz, p.x - cx)); An.sort((p, q) => p.ang - q.ang);
-    const matIP = TR.kit.mS(0xbdb6aa, { roughness: 0.92, map: TR.obj.tex.hormigon(2) }), anL = new T.InstancedMesh(new T.BoxGeometry(1, 0.08, 1), matIP, An.length), anB = new T.InstancedMesh(new T.BoxGeometry(1, 0.02, 1), mStd(0xffffff, { roughness: 0.6 }), An.length);
+    const matIP = TR.kit.matIPath(1, 0.5), anL = new T.InstancedMesh(new T.BoxGeometry(1, 0.08, 1), matIP, An.length), anB = new T.InstancedMesh(new T.BoxGeometry(1, 0.02, 1), mStd(0xffffff, { roughness: 0.6 }), An.length);
     anL.castShadow = anL.receiveShadow = anB.receiveShadow = true; anL.frustumCulled = anB.frustumCulled = false; escena.add(anL, anB); { const c = new T.Color(); An.forEach((p, i) => anB.setColorAt(i, c.set(CC.pp.TABLEROS[i % CC.pp.TABLEROS.length].hex))); }
     const anillo = { An, anL, anB, yA, matIP, k: -1, pintar(k) { if (k === this.k) return; this.k = k; const n = An.length, idx = k * n; An.forEach((p, i) => { const fr = cl(idx - i), y = yA + (1 - sm(fr)) * 2.6, vis = fr > 0.001;
         dummy.position.set(p.x, y + 0.02 + 0.04, p.z); dummy.rotation.set(0, p.rot, 0); dummy.scale.set(vis ? p.l : 0.0001, 1, vis ? p.a : 0.0001); dummy.updateMatrix(); anL.setMatrixAt(i, dummy.matrix); dummy.position.y = y + 0.01; dummy.updateMatrix(); anB.setMatrixAt(i, dummy.matrix); });
@@ -391,7 +391,7 @@
     ocultarParticulas(); PRADO.visible = false; PALA.g.visible = false; SIS.g.visible = false; ARBOLES.g.visible = false; AERO.g.visible = false; CONTACTO.forEach(c => c.visible = false);
     Object.values(DATA).concat(Object.values(COPIA)).forEach(D => D.raiz.visible = false); PLINTOS.forEach(p => p.visible = false);
     if (OBRA) { OBRA.anillo.anL.visible = OBRA.anillo.anB.visible = false; OBRA.robots.forEach(r => r.visible = false); OBRA.grua.visible = false; OBRA.rgru.visible = false; OBRA.ops.forEach(o => o.visible = false); }
-    [E && E.g, E && E.TF, CONS && CONS.g].concat(Object.values(MOD).map(m => m.g)).forEach(g => { if (g) g.visible = false; }); if (FIN) { FIN.banco.visible = false; FIN.flujos.visible = false; FIN.ciudad.visible = false; if (FIN.maq) Object.values(FIN.maq).forEach(B => B.visible = false); } if (TERR) TERR.g.visible = false;
+    [E && E.g, E && E.TF, CONS && CONS.g].concat(Object.values(MOD).map(m => m.g)).forEach(g => { if (g) g.visible = false; }); if (FIN) { FIN.banco.visible = false; FIN.flujos.visible = false; FIN.ida.visible = FIN.vuelta.visible = FIN.pulso.visible = false; FIN.ciudad.visible = false; if (FIN.maq) Object.values(FIN.maq).forEach(B => B.visible = false); } if (TERR) TERR.g.visible = false;
     capActual = C.i; const modulo = !!MOD[C.id]; if (C.id !== 'territorio' && C.id !== 'cierre' && casasMaq) maquetaCasas(false); const maqueta = C.id === 'territorio' || C.id === 'cierre'; TR.kit.matBIM.visible = !maqueta; Object.values(MOD).forEach(Mo => sombrasMod(Mo, !maqueta)); if (MATS.vidrio && MATS.vidrio.emissive) MATS.vidrio.emissive.setRGB(0, 0, 0);
     $('#titulo').style.display = C.id === 'apertura' ? 'block' : 'none'; $('#piles').style.display = C.id === 'transformacion' ? 'flex' : 'none'; $('#escala').style.display = C.id === 'escala' ? 'block' : 'none';
     $('#hud').style.display = C.id === 'obra' ? 'block' : 'none'; $('#capac').style.display = C.id === 'territorio' ? 'grid' : 'none';
@@ -411,12 +411,14 @@
         const u2 = 0.38 + (u - 0.78) / 0.22 * 0.62; amb = ambiente('noche', 'azul', sm(rango(u2, 0.4, 0.95))); particulas('apertura', u2, Tg); titulo(u2); rs = 18;
         orbita({ x: 0, z: 0 }, lerp(30, 21, ease(u2)), 0.6 + u2 * 0.9, lerp(12, 7.5, ease(u2)), lerp(4, 2.2, u2)); lower('', ''); pp.umbral = 0.9; }
     } else if (C.id === 'escala') {
-      amb = ambiente('alba', 'dia', sm(u * 3)); const D = NAT(), cifra = E.cifras; casaCompleta(D, 0, 0, 0);
+      amb = u < 0.27 ? ambiente('alba', 'dia', sm(u * 3)) : ambiente('dia', 'oro', sm(rango(u, 0.27, 0.36))); const D = NAT(), cifra = E.cifras; casaCompleta(D, 0, 0, 0);
       E.g.visible = true; PRADO.visible = true; PRADO.position.set(E.cx, E.yT, E.cz); E.sillas(rango(u, 0.02, 0.28)); E.hundirSillas(rango(u, 0.27, 0.34));
-      const kB = sm(rango(u, 0.3, 0.5)), kP = sm(rango(u, 0.55, 0.74)), hunde = sm(rango(u, 0.82, 0.93));
-      E.crecer(E.MB, kB * 1, Tg); E.crecer(E.MP, kP, Tg); E.MB.position.y = E.yT - hunde * E.MB.userData.h * 1.15; E.MP.position.y = E.yT - hunde * E.MP.userData.h * 1.15; E.MB.visible = E.MB.visible && hunde < 0.99; E.MP.visible = E.MP.visible && hunde < 0.99; E.apilar(rango(u, 0.8, 0.97));
+      const kB = rango(u, 0.29, 0.53), kP = rango(u, 0.55, 0.78), hunde = sm(rango(u, 0.82, 0.93));
+      E.crecer(E.MB, kB * 1, Tg); E.crecer(E.MP, kP, Tg); E.MB.position.y = E.yT - hunde * E.MB.userData.h * 1.15; E.MP.position.y = E.yT - hunde * E.MP.userData.h * 1.15; E.MB.visible = E.MB.visible && hunde < 0.99; E.MP.visible = E.MP.visible && hunde < 0.99;
+      const lluv = (L, Mn, r, on) => { L.visible = on; if (!on) return; const p = Mn.position; L.pintar(Tg, { origen: [p.x - r * 0.9, E.yT + 15, p.z + r * 1.9], caja: [r * 1.4, 2, r * 0.95], vel: [0, -5, 0], disp: [0.8, 0.8, 0.8], g: -9.81, vidaA: 2.2, vidaB: 3.0, tope: E.yT + 0.06, escala: 1, giro: 8 }); };
+      lluv(E.lluviaB, E.MB, E.MB.userData.r, u > 0.3 && u < 0.54); lluv(E.lluviaP, E.MP, E.MP.userData.r, u > 0.56 && u < 0.79); E.apilar(rango(u, 0.8, 0.97));
       const c = new T.Vector3(E.cx, E.yT, E.cz), mb = E.MB.position, mp = E.MP.position;
-      const rb = E.MB.userData.r, rp = E.MP.userData.r; camino([[0, -46, 2.4, 34, 0, 1.4, 0], [0.16, -30, 3.2, 24, 2, 1.6, 0], [0.29, -10, 12, 44, 8, 3, -2], [0.35, mb.x - rb * 1.1, 1.6, mb.z + rb * 1.45, mb.x, rb * 0.75, mb.z], [0.46, mb.x + rb * 0.7, 4.5, mb.z + rb * 1.9, mb.x, rb * 0.5, mb.z], [0.53, 0, 20, 74, 0, 4, 0], [0.6, mp.x + rp * 1.1, 1.6, mp.z + rp * 1.45, mp.x, rp * 0.75, mp.z], [0.71, mp.x - rp * 0.7, 4.5, mp.z + rp * 1.9, mp.x, rp * 0.5, mp.z], [0.82, 26, 30, 56, 0, 2, 8], [1, 34, 26, 48, 0, 2, 9]], u, c);
+      const rb = E.MB.userData.r, rp = E.MP.userData.r; camino([[0, -46, 2.4, 34, 0, 1.4, 0], [0.16, -30, 3.2, 24, 2, 1.6, 0], [0.29, -10, 12, 44, 8, 3, -2], [0.33, mb.x - rb * 2.1, 2.0, mb.z + rb * 1.7, mb.x, rb * 0.5, mb.z], [0.42, mb.x + rb * 0.3, 2.6, mb.z + rb * 2.4, mb.x, rb * 0.55, mb.z], [0.5, mb.x + rb * 2.0, 8, mb.z + rb * 2.7, mb.x - rb * 0.4, rb * 0.5, mb.z], [0.53, 0, 20, 74, 0, 4, 0], [0.59, mp.x + rp * 2.1, 2.0, mp.z + rp * 1.7, mp.x, rp * 0.5, mp.z], [0.68, mp.x - rp * 0.3, 2.6, mp.z + rp * 2.4, mp.x, rp * 0.55, mp.z], [0.76, mp.x - rp * 2.0, 8, mp.z + rp * 2.7, mp.x + rp * 0.4, rp * 0.5, mp.z], [0.82, 26, 30, 56, 0, 2, 8], [1, 34, 26, 48, 0, 2, 9]], u, c);
       rs = u < 0.3 ? 40 : 60;
       if (u < 0.3) ESC(f(cifra.sillas), `sillas monobloque de ${f(OB.UNIDAD.silla.g / 1000, 1)} kg ◇ · las ${f(cifra.kg / 1000, 1)} t de plástico que desvía la casa Natura, una a una, esparcidas sobre ${f(Math.PI * E.RS * E.RS / 10000, 1)} ha`);
       else if (u < 0.55) ESC(f(cifra.botellas / 1e6, 1) + ' millones', `de botellas de PET de 1,5 L (${OB.UNIDAD.botella.g} g ◇) · sueltas ocupan ${f(cifra.vBot, 0)} m³ (${OB.DENSIDAD.botella} kg/m³ ◇): un montón de ${f(2 * E.MB.userData.r, 0)} m de diámetro y ${f(E.MB.userData.h, 1)} m de alto`);
@@ -424,7 +426,7 @@
       else ESC(f(cifra.balas), `balas prensadas de ${f(cifra.masaBala, 0)} kg (${OB.DENSIDAD.bala} kg/m³ ◇) · ${f(cifra.vBala, 0)} m³, un cubo de ${f(E.ladoBloque, 1)} m de lado: la misma masa, ya lista para triturar`);
       lower('Capítulo 2 · La casa en residuo', 'Una vivienda, a escala real', 'Misma masa, distinto objeto: lo que la casa Natura traducida saca del vertedero, convertido en cosas que conocemos. Masas unitarias del comparador de la plataforma.', 'hip');
     } else if (C.id === 'transformacion') {
-      amb = ambiente('dia', 'oro', sm(u)); PRADO.visible = true; PRADO.position.set(E.cx, E.yT, E.cz); const D = NAT(), tau = relojMatrix(u, C.d), k = E.transformar(u, tau); restaurar(D); D.raiz.visible = k > 0.001; D.raiz.position.set(0, 0, 0); D.ctx.setTiempo(k * D.tmax);
+      amb = ambiente('oro', 'oro', 0); PRADO.visible = true; PRADO.position.set(E.cx, E.yT, E.cz); const D = NAT(), tau = relojMatrix(u, C.d), k = E.transformar(u, tau); restaurar(D); D.raiz.visible = k > 0.001; D.raiz.position.set(0, 0, 0); D.ctx.setTiempo(k * D.tmax);
       // cámara dentro del remolino: las cosas pasan por delante y por detrás (tiempo bala entre u 0,2 y 0,42)
       const ph = -0.32 * tau - 0.6, kIn = ease(rango(u, 0, 0.16)), kSube = ease(rango(u, 0.5, 0.64)), kSale = ease(rango(u, 0.62, 1));
       const rC = lerp(lerp(38, 7, kIn), 24, kSale), yC = lerp(lerp(14, 3.6 + Math.sin(tau * 0.5) * 0.8, kIn), lerp(15, 8, kSale), kSube);
@@ -523,7 +525,7 @@
       const fl = FX.flujo({ n, puntos: pts, vel, ancho: 1.2, alto: 0.6, escala: 0.75, geo: new T.IcosahedronGeometry(0.5, 0), colores });
       const ob = fl.material.onBeforeCompile; fl.material.onBeforeCompile = (sh) => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vCol * 1.8;'); };
       const linea = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 60, 0.12, 6), new T.MeshBasicMaterial({ color: new T.Color(colores[0]).multiplyScalar(1.4), transparent: true, opacity: 0.28, toneMapped: false, depthWrite: false }));
-      flujos.add(fl, linea); return fl; };
+      flujos.add(fl, linea); fl.linea = linea; return fl; };
     const PL = '#56DCE6', RC = '#E8894A', PA = '#B79CF2', LI = '#c6f432';
     const ARCOS = [arco('ciudad', 'cgm', [PL, '#9fe9ef']), arco('casas', 'cgm', [RC, PL], 200, 12), arco('eolico', 'cgm', [PA, '#d4c6f7'], 160), arco('cgm', 'tablero', [PL, '#bff3f7']), arco('cgm', 'plaex', [PL, RC]), arco('cgm', 'islab', [RC, '#f3b38a']),
       arco('tablero', 'casas', [LI, '#e3fb8f']), arco('plaex', 'casas', [LI, '#e3fb8f']), arco('islab', 'casas', [LI, '#e3fb8f'])];
@@ -531,7 +533,13 @@
     const vent = FX.canvas('ventanas', 128, (x, n) => { x.fillStyle = '#2a2f35'; x.fillRect(0, 0, n, n); const R2 = FX.rng(8); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = R2() < 0.45 ? '#ffd9a0' : '#11161b'; x.fillRect(i * 16 + 4, j * 16 + 5, 8, 7); } }, 1);
     const ciudad = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ color: 0xc9c2b6, roughness: 0.8, emissive: 0xffffff, emissiveMap: vent, emissiveIntensity: 0 }), 140); ciudad.castShadow = ciudad.receiveShadow = true; escena.add(ciudad); ciudad.visible = false;
     { const R2 = FX.rng(31); for (let i = 0; i < 140; i++) { const w = 8 + R2() * 10, h = 8 + R2() * R2() * 46; dummy.position.set(-90 + (i % 14) * 13 + R2() * 3, h / 2, 140 + Math.floor(i / 14) * 13); dummy.rotation.set(0, 0, 0); dummy.scale.set(w, h, w * (0.7 + R2() * 0.6)); dummy.updateMatrix(); ciudad.setMatrixAt(i, dummy.matrix); } }
-    FIN = { banco, bloques, palets, placas, tableros, perfiles, nB, nP, nT, nE, MET, NODOS, flujos, ARCOS, ciudad, x0, z0, donante, totN };
+    // metamorfosis: corriente de piezas del banco a la casa (y de vuelta al desmontar) y pulso en la parcela al cambiar de modelo
+    const ptsBC = []; for (let i = 0; i < 9; i++) { const k = i / 8; ptsBC.push([lerp(x0 + 4, O.cx, k), 1.2 + Math.sin(k * Math.PI) * 9 + k * 2, lerp(z0, O.cz, k)]); }
+    const colsP = ['#a7acb5', '#c6f432', '#56DCE6'].concat(CC.pp.TABLEROS.slice(0, 4).map(t => t.hex));
+    const ida = FX.flujo({ n: 700, puntos: ptsBC, vel: 7, ancho: 2.2, alto: 1.2, escala: 0.22, geo: new T.BoxGeometry(1, 0.5, 0.5), colores: colsP }), vuelta = FX.flujo({ n: 500, puntos: ptsBC.slice().reverse(), vel: 7, ancho: 2.2, alto: 1.2, escala: 0.22, geo: new T.BoxGeometry(1, 0.5, 0.5), colores: colsP });
+    [ida, vuelta].forEach(fl => { const ob = fl.material.onBeforeCompile; fl.material.onBeforeCompile = (sh) => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vCol * 0.9;'); }; fl.visible = false; escena.add(fl); });
+    const pulso = new T.Mesh(new T.RingGeometry(0.96, 1, 96), new T.MeshBasicMaterial({ color: new T.Color(0.78, 0.96, 0.2).multiplyScalar(2.2), transparent: true, opacity: 0, toneMapped: false, depthWrite: false, side: T.DoubleSide })); pulso.rotation.x = -Math.PI / 2; pulso.position.set(O.cx, yTer(D) + 0.06, O.cz); pulso.visible = false; escena.add(pulso);
+    FIN = { banco, bloques, palets, placas, tableros, perfiles, nB, nP, nT, nE, MET, NODOS, flujos, ARCOS, ciudad, x0, z0, donante, totN, ida, vuelta, pulso };
   }
   const recorte = (m, k) => { const a = m.instanceMatrix.array, b = m.userData.base, n = m.count, vis = Math.round(n * cl(k)); if (m.userData.vis === vis) return; m.userData.vis = vis; for (let i = 0; i < n; i++) { const s = i < vis ? 1 : 0.0001; for (let j = 0; j < 16; j++) a[i * 16 + j] = j < 12 ? b[i * 16 + j] * s : b[i * 16 + j]; } m.instanceMatrix.needsUpdate = true; };
   function escenaBanco(u, Tg) {
@@ -562,12 +570,20 @@
     FIN.MET.forEach((m, i) => { if (i !== kk) m.ids.forEach((id, j) => { const DD = j ? COPIA[id] : DATA[id]; if (DD) { restaurar(DD); DD.raiz.visible = false; } }); });
     // casas de la combinación, en la parcela de la Natura (dos Basic: lado a lado)
     const casas = M2.ids.map((id, j) => j ? COPIA[id] : DATA[id]).filter(Boolean), anchoT = casas.reduce((a, DD) => a + (DD.box.max.x - DD.box.min.x), 0) + (casas.length - 1) * 3;
-    let xo = O.cx - anchoT / 2; const kb = w < 0.58 ? ease(w / 0.58) : w < 0.8 ? 1 : 1 - ease((w - 0.8) / 0.2);
+    let xo = O.cx - anchoT / 2; const kb = w < 0.5 ? ease(w / 0.5) : w < 0.8 ? 1 : 1 - ease((w - 0.8) / 0.2);
     casas.forEach((DD, j) => { const bx = (DD.box.min.x + DD.box.max.x) / 2, bz = (DD.box.min.z + DD.box.max.z) / 2, ax = DD.box.max.x - DD.box.min.x; DD.raiz.visible = true; DD.raiz.position.set(xo + ax / 2 - bx, yTer(N0) - yTer(DD), O.cz - bz); xo += ax + 3;
       const kj = cl(kb * 1.08 - j * 0.08); construir(DD, DD.tmax * kj + (kj >= 1 ? DD.tmax : 0), 2.2); });
     // el banco se vacía en proporción a las piezas que salen de él y se rellena al desmontar
     const kS = 1 - kb * (1 - M2.sobra); recorte(FIN.bloques, kS); recorte(FIN.placas, kS); recorte(FIN.tableros, kS); recorte(FIN.perfiles, kS);
-    const rr = Math.max(anchoT, ...casas.map(DD => DD.box.max.z - DD.box.min.z)); orbita({ x: O.cx + 2, z: O.cz }, rr * 1.15 + 15, 0.5 + u * 3.2, 9 + rr * 0.25, 2.2);
+    const rr = Math.max(anchoT, ...casas.map(DD => DD.box.max.z - DD.box.min.z)), cc = { x: O.cx, z: O.cz };
+    // un ángulo por casa: contrapicado que gira, cenital, travelling lateral (dos Basic) y aproximación desde lejos
+    if (kk === 0) orbita(cc, rr * 0.95 + 12, 0.3 + w * 1.4, 3.2 + w * 2, 3.4);
+    else if (kk === 1) { const a = 1.6 + w * 1.1; deseo.p.set(cc.x + Math.cos(a) * (rr * 0.5 + 6), rr * 1.25 + 16, cc.z + Math.sin(a) * (rr * 0.5 + 6)); deseo.o.set(cc.x, 0, cc.z); }
+    else if (kk === 2) { deseo.p.set(cc.x - anchoT * 0.7 + w * anchoT * 1.4, 7 + Math.sin(w * Math.PI) * 3, cc.z + rr * 0.9 + 14); deseo.o.set(cc.x + (w - 0.5) * anchoT * 0.5, 2.4, cc.z); }
+    else { const e = ease(cl(w / 0.6)); orbita(cc, lerp(rr * 2 + 34, rr * 0.9 + 11, e), 2.3 + w * 0.7, lerp(22, 4.5, e), lerp(2, 3, e)); }
+    // corriente de piezas: del banco a la casa mientras se monta; de vuelta mientras se desmonta; pulso al empezar
+    FIN.ida.visible = w < 0.5; FIN.vuelta.visible = w > 0.8; FIN.ida.pintar(Tg, {}); FIN.vuelta.pintar(Tg, {});
+    const kp = cl(w / 0.14); FIN.pulso.visible = kp < 1; FIN.pulso.scale.setScalar(2 + kp * (rr + 8)); FIN.pulso.material.opacity = (1 - kp) * 0.9;
     const m = M2.D.m, fam = N.FAMILIAS[m.familia] || {};
     hx('Mismas piezas, otra casa', 'El banco de la Natura se vuelve a construir.', FIN.MET.map(x => x.nombre), kk);
     kpisSet([{ l: 'Piezas del banco', v: f(M2.del * 100, 0) + ' %', c: 'de las que pide ' + M2.nombre + ' · despiece real', col: 'lima' }, { l: 'Sobra en el banco', v: f(M2.sobra * 100, 0) + ' %', c: 'de las ' + f(FIN.totN) + ' piezas de la Natura', col: 'cian' },
@@ -586,23 +602,33 @@
     AERO.out.forEach(a => { a.rotor.rotation.z = Tg * 0.9 + a.fase; a.luz.visible = (Math.floor(Tg * 1.2 + a.fase) % 2) === 0; });
     // instalaciones en maqueta horneada: una malla por material (se hace una vez, la primera vez que se entra)
     if (!FIN.maq) { FIN.maq = {}; [['cgm', 0.36, 0.66], ['tablero', 0.42, 0.5], ['plaex', 0.42, 0.6], ['islab', 0.42, 0.4]].forEach(([k, e, uu]) => { const Mo = MOD[k]; maquetaMod(Mo, true, uu, Tg); Mo.g.position.set(0, 0, 0); Mo.g.scale.setScalar(1); Mo.g.rotation.set(0, 0, 0);
-      const B = TR.hornearMaqueta(Mo); B.scale.setScalar(e); const p = FIN.NODOS[k]; B.position.set(p.x, 0.02, p.z); B.rotation.y = k === 'cgm' ? 0.3 : k === 'islab' ? -0.4 : 0; escena.add(B); FIN.maq[k] = B; Mo.g.visible = false; }); }
+      const B = TR.hornearMaqueta(Mo); B.scale.setScalar(e * 1.3); const p = FIN.NODOS[k]; B.position.set(p.x, 0.02, p.z); B.rotation.y = k === 'cgm' ? 0.3 : k === 'islab' ? -0.4 : 0; escena.add(B); FIN.maq[k] = B; Mo.g.visible = false; }); }
     Object.values(FIN.maq).forEach(B => B.visible = true); TERR.pintar(u, Tg, noche);
     if (MATS.vidrio) { MATS.vidrio.emissive = MATS.vidrio.emissive || new T.Color(); MATS.vidrio.emissive.setRGB(1, 0.78, 0.5).multiplyScalar(noche * 1.2); }
-    FIN.ARCOS.forEach(fl => fl.pintar(Tg, {}));
+    // el ciclo por pasos: solo brillan los flujos del paso; el resto queda en hilo tenue
+    const PASOS = [[], [0, 2], [3, 4, 5], [6, 7, 8], [1], [0, 1, 2, 3, 4, 5, 6, 7, 8]], paso = cierre ? 5 : u < 0.16 ? 0 : u < 0.34 ? 1 : u < 0.52 ? 2 : u < 0.7 ? 3 : u < 0.86 ? 4 : 5, act = PASOS[paso];
+    FIN.ARCOS.forEach((fl, i) => { const on = act.includes(i); fl.visible = on || paso === 0; fl.linea.material.opacity = on ? 0.5 : paso === 0 ? 0.22 : 0.06; if (fl.visible) fl.pintar(Tg, {}); });
     const nieblaT = () => { escena.fog.density *= 0.3; };
     FIN.ciudad.material.emissiveIntensity = noche * 1.4;
-    let amb; if (!cierre) { amb = ambiente('oro', 'azul', sm(rango(u, 0.45, 1)));
-      camino([[0, 30, 5, 44, 2, 3, 6], [0.12, -10, 8, 48, -6, 3, 0], [0.26, -30, 26, 95, -70, 4, 30], [0.4, -190, 60, 60, -110, 0, 0], [0.55, -60, 88, -190, 0, 0, -40], [0.7, 200, 72, -110, 100, 0, -10], [0.85, 230, 110, 120, 20, 0, 10], [1, 60, 140, 230, 0, 0, 10]], u); }
+    let amb; if (!cierre) { amb = ambiente('oro', 'azul', sm(rango(u, 0.55, 1)));
+      // arranque bajo en el barrio y subida a una vista de conjunto estable, que gira despacio hacia los nodos del paso
+      const low = { p: new T.Vector3(lerp(30, -12, ease(rango(u, 0, 0.14))), lerp(5, 9, u / 0.14), lerp(44, 50, u / 0.14)), o: new T.Vector3(lerp(2, -6, u / 0.14), 3, 0) };
+      const NN = FIN.NODOS, foco = paso === 1 ? NN.cgm.clone().add(NN.ciudad).multiplyScalar(0.5) : paso === 2 ? NN.cgm.clone().lerp(NN.plaex, 0.5) : paso === 3 ? NN.casas.clone().lerp(NN.plaex, 0.3) : paso === 4 ? NN.casas.clone().lerp(NN.cgm, 0.5) : new T.Vector3(0, 0, 0);
+      const ang = -1.62 + rango(u, 0.16, 1) * 0.5, alto = { p: new T.Vector3(Math.cos(ang) * 175 + foco.x * 0.25, 330, Math.sin(ang) * 175 + 30 + foco.z * 0.25), o: new T.Vector3(foco.x * 0.3, 0, foco.z * 0.3 + 12) }; // casi cenital: nada tapa el ciclo
+      const ks = ease(rango(u, 0.1, 0.24)); deseo.p.copy(low.p).lerp(alto.p, ks); deseo.o.copy(low.o).lerp(alto.o, ks); }
     else { amb = ambiente('azul', 'noche', 0.45 * sm(rango(u, 0, 0.6))); deseo.p.set(lerp(40, 10, ease(u)), lerp(80, 150, ease(u)), lerp(170, 120, ease(u))); deseo.o.set(0, 0, -10); }
     if (!cierre) {
       const anios = Math.round(lerp(1, 30, sm(u))), tot = Object.values(DATA).reduce((s, D) => s + D.bal.total, 0), pz = Object.values(DATA).reduce((s, D) => s + D.casa.piezas.length, 0);
-      hx('Territorio circular', 'La ciudad se recicla en casas.', ['Residuo urbano', 'Centro de gestión', 'Fábricas', 'Barrio', 'Retorno'], Math.min(4, Math.floor(u * 5)));
+      hx('Territorio circular', 'La ciudad se recicla en casas.', ['Barrio', 'Residuo', 'Centro de gestión', 'Fábricas → casas', 'Retorno', 'El ciclo entero'], paso);
       kpisSet([{ l: 'Casas del barrio', v: String(Object.keys(DATA).length), c: 'seis modelos Nanca traducidos', col: 'blanco' }, { l: 'Residuo desviado', v: f(tot / 1000, 0) + ' t', c: 'suma de los seis balances ◇', col: 'lima' },
         { l: 'Piezas con pasaporte', v: f(pz), c: 'trazables de la bala a la casa', col: 'cian' }, { l: 'Horizonte', v: 'año ' + anios, c: 'cada casa vuelve al banco', col: 'ambar' }]);
-      lower('Capítulo 14 · Territorio circular', 'Un metabolismo, no una cadena', 'Residuo de la ciudad, de la obra y de los parques eólicos entra al centro de gestión; sale granza, escama y árido a PLASTICPeople, PLAEX e i-Slab; sus piezas hacen el barrio, y el barrio, al final, vuelve al centro de gestión.', 'hip');
-      const N2 = FIN.NODOS; puntosSet([{ p: N2.cgm.clone().setY(9), t: 'Centro de gestión', d: 'todo entra en bruto' }, { p: N2.tablero.clone().setY(7), t: 'PLASTICPeople', d: 'tablero' }, { p: N2.plaex.clone().setY(7), t: 'PLAEX', d: 'bloque A1' },
-        { p: N2.islab.clone().setY(7), t: 'i-Slab', d: 'placa J' }, { p: N2.ciudad.clone().setY(30), t: 'Ciudad', d: 'envases, film, obra' }, { p: N2.eolico.clone().setY(50), t: 'Parque eólico', d: 'palas al final de su vida' }, { p: new T.Vector3(2, 9, 0), t: 'Barrio D-constructiOn', d: 'seis casas, un banco' }]);
+      const TT = [['Un barrio hecho de residuo', 'Seis casas sobre suelo iPath: cada pieza sabe de qué lote viene y adónde volverá.'], ['La ciudad y el parque eólico entregan', 'Envases, film, obra y palas llegan en bruto al centro de gestión: nada va directo a vertedero.'],
+        ['El centro de gestión alimenta las fábricas', 'Sale escama y granza a PLASTICPeople, plástico mixto y fibra a PLAEX, árido RCD a i-Slab e iPath.'], ['Las fábricas hacen el barrio', 'Tablero, bloque A1, placa J y pieza iPath llegan a obra con su pasaporte; los robots montan en seco.'],
+        ['Y el barrio vuelve al centro de gestión', 'Al final de su vida, cada casa se desmonta: sus piezas vuelven al banco o, si no sirven, a escama y árido.'], ['Un metabolismo, no una cadena', 'Residuo → centro de gestión → fábricas → casas → banco → centro de gestión. El mismo material, otra vez.']];
+      lower('Capítulo 14 · Territorio circular', TT[paso][0], TT[paso][1], 'hip');
+      const N2 = FIN.NODOS, L = { cgm: { p: N2.cgm.clone().setY(12), t: 'Centro de gestión', d: 'todo entra en bruto' }, tablero: { p: N2.tablero.clone().setY(9), t: 'PLASTICPeople', d: 'tablero' }, plaex: { p: N2.plaex.clone().setY(9), t: 'PLAEX', d: 'bloque A1' },
+        islab: { p: N2.islab.clone().setY(9), t: 'i-Slab · iPath', d: 'placa J y pieza iPath' }, ciudad: { p: N2.ciudad.clone().setY(30), t: 'Ciudad', d: 'envases, film, obra' }, eolico: { p: N2.eolico.clone().setY(50), t: 'Parque eólico', d: 'palas al final de su vida' }, casas: { p: new T.Vector3(2, 9, 0), t: 'Barrio D-constructiOn', d: 'seis casas, un banco' } };
+      puntosSet((paso === 0 ? ['casas'] : paso === 1 ? ['ciudad', 'eolico', 'cgm'] : paso === 2 ? ['cgm', 'tablero', 'plaex', 'islab'] : paso === 3 ? ['tablero', 'plaex', 'islab', 'casas'] : paso === 4 ? ['casas', 'cgm'] : ['cgm', 'tablero', 'plaex', 'islab', 'ciudad', 'eolico', 'casas']).map(k => L[k]));
       const el = $('#capac'); if (!el.dataset.ok) { el.innerHTML = capacidades().map(c => `<div class="tarjeta"><b>${c[0]}</b><h4>${c[1]}</h4><p>${c[2]}</p></div>`).join(''); el.dataset.ok = 1; }
       [...el.children].forEach((d, i) => d.classList.toggle('v', u > 0.45 + i * 0.05));
     }

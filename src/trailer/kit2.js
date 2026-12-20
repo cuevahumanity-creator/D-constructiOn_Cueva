@@ -269,23 +269,37 @@
     const nuc = new T.Mesh(new T.LatheGeometry(perfil, 56), nucMat); nuc.castShadow = nuc.receiveShadow = true; g.add(nuc);
     const tal = Math.atan2(h, r);
     const capas = o.capas.map((c, ci) => { const n = c.n, im = OB.instancias(c.geo, c.mat, n, c.pal, (o.semilla || 9) * 7 + ci); im.castShadow = false; im.frustumCulled = false; g.add(im);
-      const D = new Float32Array(n * 10); // k, x, y, z (llegada), rotación final (3), giro de caída, deriva x, deriva z
+      const D = new Float32Array(n * 11); // k, x, y, z (llegada), rotación final (3), giro, desvío x, desvío z, ¿lluvia suelta?
       const ks = []; for (let i = 0; i < n; i++) ks.push(i < n * 0.5 ? R() * 0.86 : 0.86 + R() * 0.14); ks.sort((a, b) => a - b);
       for (let i = 0; i < n; i++) { const k = ks[i], piel = k >= 0.86, s = piel ? 1 : Math.cbrt(Math.max(0.002, k)), a = R() * Math.PI * 2, rho = Math.sqrt(R()) * 0.98, rr = r * s * rho, y = (r * s - rr) * Math.tan(tal) + 0.03;
         nrm.set(Math.cos(a) * Math.sin(tal), Math.cos(tal), Math.sin(a) * Math.sin(tal)); q.setFromUnitVectors(up, nrm); const tum = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2 * (R() < 0.75 ? 1 : 0), R() * 6.28, R() * 0.6)); q.multiply(tum); e.setFromQuaternion(q);
-        D.set([k, Math.cos(a) * rr, y, Math.sin(a) * rr, e.x, e.y, e.z, 2 + R() * 6, (R() - 0.5) * (o.deriva || 3), (R() - 0.5) * (o.deriva || 3)], i * 10); }
+        const ra = R() * Math.PI * 2, rs = Math.sqrt(R()) * (o.chorro || 0.8);
+        D.set([k, Math.cos(a) * rr, y, Math.sin(a) * rr, e.x, e.y, e.z, 2 + R() * 6, Math.cos(ra) * rs, Math.sin(ra) * rs, R() < (o.lluvia != null ? o.lluvia : 0.2) ? 1 : 0], i * 11); }
       return { im, n, D }; });
-    let kPrev = -1;
-    const poner = (C, i, k, t) => { const D = C.D, b = i * 10, ki = D[b];
-      if (k < ki - dk) dummy.scale.setScalar(0.0001), dummy.position.set(0, -50, 0);
-      else if (k < ki) { const tau = (k - (ki - dk)) / dk, f = 1 - tau * tau; dummy.position.set(D[b + 1] + D[b + 8] * f, D[b + 2] + alt * f, D[b + 3] + D[b + 9] * f); const sp = D[b + 7] * f * 3; dummy.rotation.set(D[b + 4] + sp, D[b + 5] + sp * 0.7, D[b + 6] + sp * 0.4); dummy.scale.setScalar(1); }
-      else { const reb = k - ki < 0.012 ? Math.sin((k - ki) / 0.012 * Math.PI) * 0.12 : 0; dummy.position.set(D[b + 1], D[b + 2] + reb, D[b + 3]); dummy.rotation.set(D[b + 4], D[b + 5], D[b + 6]); dummy.scale.setScalar(1); }
+    let kPrev = -1; const dr = dk * 0.42, yApice = (k) => h * Math.cbrt(Math.max(0.001, k));
+    // vertido: la mayoría cae en columna sobre el ápice del montón del momento y rueda talud abajo hasta su sitio (como un
+    // árido que se vierte); una parte llueve suelta sobre todo el montón. Al llegar, un pequeño rebote.
+    const poner = (C, i, k, t) => { const D = C.D, b = i * 11, ki = D[b], ta = ki - dk, tb = ki - dr;
+      if (k < ta) { dummy.scale.setScalar(0.0001); dummy.position.set(0, -50, 0); }
+      else if (D[b + 10] > 0.5 || k >= ki) { if (k < ki) { const tau = (k - ta) / dk, f = 1 - tau * tau; dummy.position.set(D[b + 1] + D[b + 8] * 4 * f, D[b + 2] + alt * f, D[b + 3] + D[b + 9] * 4 * f); const sp = D[b + 7] * f * 3; dummy.rotation.set(D[b + 4] + sp, D[b + 5] + sp * 0.7, D[b + 6] + sp * 0.4); }
+        else { const reb = k - ki < 0.014 ? Math.abs(Math.sin((k - ki) / 0.014 * Math.PI * 2)) * 0.16 * (1 - (k - ki) / 0.014) : 0; dummy.position.set(D[b + 1], D[b + 2] + reb, D[b + 3]); dummy.rotation.set(D[b + 4], D[b + 5], D[b + 6]); } dummy.scale.setScalar(1); }
+      else if (k < tb) { const tau = (k - ta) / (tb - ta), ya = yApice(tb) + 0.1; dummy.position.set(D[b + 8], lerp(ya + alt, ya, tau * tau), D[b + 9]); const sp = D[b + 7] * (1 - tau) * 4; dummy.rotation.set(sp + D[b + 4], sp * 0.6 + D[b + 5], sp * 0.3); dummy.scale.setScalar(1); }
+      else { const tau = (k - tb) / dr, ya = yApice(tb) + 0.1, x0 = D[b + 8], z0 = D[b + 9], x1 = D[b + 1], z1 = D[b + 3], te = 1 - (1 - tau) * (1 - tau), dist = Math.hypot(x1 - x0, z1 - z0);
+        dummy.position.set(lerp(x0, x1, te), lerp(ya, D[b + 2], te) + Math.abs(Math.sin(tau * Math.PI * 3)) * 0.35 * (1 - tau), lerp(z0, z1, te)); const rodar = te * dist / 0.18; dummy.rotation.set(D[b + 4] + rodar, D[b + 5], D[b + 6] + rodar * 0.3); dummy.scale.setScalar(1); }
       dummy.updateMatrix(); C.im.setMatrixAt(i, dummy.matrix); };
-    const buscar = (D, n, k) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (D[m * 10] < k) lo = m + 1; else hi = m; } return lo; };
+    const buscar = (D, n, k) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (D[m * 11] < k) lo = m + 1; else hi = m; } return lo; };
     g.pintar = (k, t) => { k = cl(k); const s = Math.max(0.0001, Math.cbrt(k)); nuc.scale.set(s, s, s); nuc.visible = k > 0.002; if (k === kPrev) return; const todo = kPrev < 0 || k < kPrev || k - kPrev > 0.12;
       capas.forEach(C => { if (todo) { for (let i = 0; i < C.n; i++) poner(C, i, k, t); } else { const a = buscar(C.D, C.n, kPrev - 0.001), b = buscar(C.D, C.n, k + dk + 0.001); for (let i = a; i < Math.min(C.n, b); i++) poner(C, i, k, t); } C.im.instanceMatrix.needsUpdate = true; }); kPrev = k; };
     g.userData = { r, h }; g.pintar(0, 0); return g;
   };
+
+  // ---------- textura de superficie iPath: hormigón con árido fino, estriado antideslizante, fibra de acero que asoma y canto ----------
+  K.texIPath = function () { return FX.canvas('superficieIPath', 512, (x, n) => { const R = FX.rng(31); x.fillStyle = '#bdb7ac'; x.fillRect(0, 0, n, n);
+      for (let i = 0; i < 9000; i++) { const v = 150 + Math.floor(R() * 70); x.fillStyle = `rgba(${v},${v - 4},${v - 12},${0.25 + R() * 0.4})`; const s = 1 + R() * 3.2; x.fillRect(R() * n, R() * n, s, s); }
+      for (let y = 6; y < n; y += 11) { x.fillStyle = 'rgba(70,66,60,.22)'; x.fillRect(0, y, n, 2.2); x.fillStyle = 'rgba(255,255,255,.10)'; x.fillRect(0, y + 2.4, n, 1.2); }
+      for (let i = 0; i < 140; i++) { x.strokeStyle = 'rgba(40,40,44,.55)'; x.lineWidth = 1.1; x.beginPath(); const px = R() * n, py = R() * n, a = R() * 6.28, l = 5 + R() * 7; x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
+      x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 6; x.strokeRect(3, 3, n - 6, n - 6); x.strokeStyle = 'rgba(60,56,50,.45)'; x.lineWidth = 2; x.strokeRect(0.5, 0.5, n - 1, n - 1); }, 1); };
+  K.matIPath = function (rx = 1, ry = 1) { const t = K.texIPath().clone(); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return mS(0xffffff, { map: t, roughness: 0.9, metalness: 0 }); };
 
   // ---------- pieza bicomponente: plancha reciclada de 20 mm con nervios (base y molde perdido) + losa de hormigón ----------
   K.geoBaseNervada = function (l, a, e = 0.02) { // nervios por debajo cada 0,5 m (la plancha trabaja como matriz)

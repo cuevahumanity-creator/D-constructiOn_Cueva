@@ -223,6 +223,34 @@
     const t = (x, y, z, dx, dy, txt) => { const [a, b] = iso(x, y, z); return `<line x1="${a}" y1="${b}" x2="${a + dx}" y2="${b + dy}"/><text x="${a + dx + 4}" y="${b + dy + 4}">${txt}</text>`; };
     return `<svg viewBox="0 0 470 300" class="ip-svg" role="img" aria-label="Pieza bicomponente iPath">${s}<g class="ip-cota">${t(L / 2, 0.42, -W / 2, 36, 0, 'Losa HA350 + fibra · 80/220')}${t(0.04, 0.02, 0.18, 150, 62, 'RFID · DPP + POI')}${t(L / 2, -0.62, -W / 2, 36, 0, 'Plancha 20 mm · molde perdido')}</g></svg>`;
   }
+  // texturas de superficie iPath (acabados propuestos ◇: el catálogo cita formato, textura y accesibilidad) y modulación J
+  const TEXIP = [['fratasado', 'Fratasado fino', 'aceras y terrazas'], ['estriado', 'Estriado antideslizante', 'rampas, pasos y carril bici'], ['arido', 'Árido visto', 'plazas y espacios cívicos'],
+    ['botones', 'Botones táctiles', 'aviso podotáctil · accesibilidad'], ['barras', 'Barras direccionales', 'encaminamiento podotáctil'], ['drenante', 'Ranurado drenante', 'drenaje y resiliencia'], ['led', 'Canto con banda LED', 'pasos y cruces seguros']];
+  const texCache = {};
+  function texIPath(k, n = 160) { if (texCache[k + n]) return texCache[k + n]; const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); let sd = 7 + k.length; const R = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+    x.fillStyle = '#c4bdb1'; x.fillRect(0, 0, n, n); for (let i = 0; i < n * n / 9; i++) { const v = 160 + Math.floor(R() * 60); x.fillStyle = `rgba(${v},${v - 4},${v - 12},${0.3 + R() * 0.4})`; const s = 1 + R() * (k === 'arido' ? 4 : 2); x.fillRect(R() * n, R() * n, s, s); }
+    if (k === 'arido') for (let i = 0; i < n * 1.6; i++) { const v = 90 + Math.floor(R() * 90); x.fillStyle = `rgb(${v + 20},${v + 10},${v})`; x.beginPath(); x.ellipse(R() * n, R() * n, 1.5 + R() * 3.5, 1.2 + R() * 2.6, R() * 3, 0, 7); x.fill(); }
+    if (k === 'estriado') for (let y = 4; y < n; y += 9) { x.fillStyle = 'rgba(60,56,50,.38)'; x.fillRect(0, y, n, 3); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, y + 3, n, 1.5); }
+    if (k === 'botones') for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const cx = (i + 0.5) * n / 6, cy = (j + 0.5) * n / 6; const g = x.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, n / 15); g.addColorStop(0, '#f2efe8'); g.addColorStop(1, '#8f897e'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, n / 15, 0, 7); x.fill(); }
+    if (k === 'barras') for (let i = 0; i < 4; i++) { const cx = (i + 0.5) * n / 4; const g = x.createLinearGradient(cx - n / 18, 0, cx + n / 18, 0); g.addColorStop(0, '#8f897e'); g.addColorStop(0.5, '#f2efe8'); g.addColorStop(1, '#8f897e'); x.fillStyle = g; x.fillRect(cx - n / 18, n * 0.06, n / 9, n * 0.88); }
+    if (k === 'drenante') for (let i = 0; i < 5; i++) { x.fillStyle = '#2b2824'; x.fillRect(n * 0.1, (i + 0.5) * n / 5 - 2, n * 0.8, 4); }
+    if (k === 'led') { x.fillStyle = 'rgba(86,220,230,.9)'; x.fillRect(0, n * 0.44, n, n * 0.12); x.fillStyle = 'rgba(86,220,230,.25)'; x.fillRect(0, n * 0.36, n, n * 0.28); }
+    for (let i = 0; i < 30; i++) { x.strokeStyle = 'rgba(40,40,44,.5)'; x.lineWidth = 1; const px = R() * n, py = R() * n, a = R() * 6.28, l = 3 + R() * 4; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); } // fibra de neumático que asoma
+    x.strokeStyle = 'rgba(60,56,50,.55)'; x.lineWidth = 2; x.strokeRect(1, 1, n - 2, n - 2); x.fillStyle = '#d6542f'; x.globalAlpha = 0.85; x.fillRect(0, n - 4, n, 4); x.globalAlpha = 1; // junta y canto de plancha reciclada
+    return (texCache[k + n] = c.toDataURL('image/png')); }
+  // modulación: llena una franja de ancho W y largo L (m) con la serie J (módulo 1,5 m) según el aparejo
+  function modular(W, L, ap) { W = Math.max(1.5, Math.round(W / 1.5) * 1.5); L = Math.max(1.5, Math.round(L / 1.5) * 1.5); const out = [], bandas = [];
+    if (ap === 'j2') { for (let z = 0; z < W - 1e-6; z += 1.5) bandas.push(1.5); }
+    else if (ap === 'mixto') { let z = 0, k = 0; while (z < W - 1e-6) { const b = (k++ % 2 === 0 && W - z >= 3) ? 3 : 1.5; bandas.push(b); z += b; } }
+    else { let z = 0; while (z < W - 1e-6) { const b = W - z >= 3 ? 3 : 1.5; bandas.push(b); z += b; } }
+    const pref = { j2: 3, j4: 3, j8: 6, mixto: 4.5 }[ap] || 3, id = (l, a) => a === 1.5 ? (l === 1.5 ? 'J1' : 'J2') : ({ 3: 'J4', 4.5: 'J6', 6: 'J8', 7.5: 'J10', 1.5: 'J2' })[l];
+    let z = 0; bandas.forEach((b, fila) => { let x = 0; const largos = b === 1.5 ? [3, 1.5] : [Math.min(pref, 7.5), 6, 4.5, 3, 1.5].filter((v, i, A) => A.indexOf(v) === i && v <= Math.max(pref, 3));
+      if (fila % 2 === 1 && (ap === 'j2' || ap === 'j8')) { const l0 = b === 1.5 ? 1.5 : 3; out.push({ x, z, l: l0, a: b, id: id(l0, b) }); x += l0; }
+      while (x < L - 1e-6) { const resto = L - x, l = largos.find(v => v <= resto + 1e-6) || 1.5; out.push({ x, z, l, a: b, id: id(l, b) }); x += l; } z += b; });
+    return { W, L, piezas: out }; }
+  function modSVG(m, tex) { const s = Math.min(640 / m.L, 230 / m.W), w = m.L * s, h = m.W * s, col = { J1: '#56DCE6', J2: '#C6F04D', J4: '#F2B705', J6: '#E8894A', J8: '#B79CF2', J10: '#9FD3E6' };
+    return `<svg viewBox="-4 -4 ${w + 8} ${h + 8}" style="width:100%;max-height:270px" role="img" aria-label="Modulación iPath"><defs><pattern id="ipTex" patternUnits="userSpaceOnUse" width="${1.5 * s}" height="${1.5 * s}"><image href="${tex}" width="${1.5 * s}" height="${1.5 * s}" preserveAspectRatio="none"/></pattern></defs>
+      ${m.piezas.map(p => `<g><rect x="${(p.x * s).toFixed(1)}" y="${(p.z * s).toFixed(1)}" width="${(p.l * s - 1.2).toFixed(1)}" height="${(p.a * s - 1.2).toFixed(1)}" fill="url(#ipTex)" stroke="${col[p.id]}" stroke-width="1.6"/>${p.l * s > 26 && p.a * s > 14 ? `<text x="${(p.x * s + 4).toFixed(1)}" y="${(p.z * s + 12).toFixed(1)}" font-size="10" font-family="JetBrains Mono,monospace" fill="#1d2228">${p.id}</text>` : ''}</g>`).join('')}</svg>`; }
   function ipath(el) {
     const IP = CC.ipath;
     if (!IP) { el.innerHTML = '<div class="pad"><div class="aviso">Datos de iPath no cargados.</div></div>'; return; }
@@ -247,6 +275,14 @@
           <table class="t mt"><tr><td>Anillo de obra de tu diseño activo</td><td class="r num">${f(anillo.m2, 0)} m² · ${f(anillo.piezasJ2)} J2 eq.</td></tr><tr><td>Plástico reciclado</td><td class="r num">${f(anillo.plasticoKg / 1000, 2)} t</td></tr><tr><td>Hormigón HA350</td><td class="r num">${f(anillo.ha350M3, 1)} m³</td></tr><tr><td>Masa</td><td class="r num">${f(anillo.masaKg / 1000, 1)} t</td></tr></table>
           <p class="faint mt" style="font-size:12px">Huella del diseño activo + 1,2 m de holgura, anillo de 1,5 m. Primero pista de los robots durante el montaje; después acera o vuelta al stock. Orden de magnitud ◇.</p></div>
       </div>
+      <div class="caja mt"><h3>Texturas y modulación <span class="ceja">módulo de 1,5 m · series J ${A.ev('doc')} · acabados ${A.ev('sim', 'propuesta')}</span></h3>
+        <div class="ip-tex">${TEXIP.map(([k, n, u], i) => `<button class="ip-t${i === 1 ? ' on' : ''}" data-tex="${k}"><img src="${texIPath(k)}" alt=""><b>${A.esc(n)}</b><span>${A.esc(u)}</span></button>`).join('')}</div>
+        <div class="ip-mod mt"><div class="ip-ctl">
+          <label>Ancho <select id="ipW">${[1.5, 3, 4.5, 6, 9, 12].map(v => `<option value="${v}"${v === 4.5 ? ' selected' : ''}>${f(v, 1)} m</option>`).join('')}</select></label>
+          <label>Largo <input id="ipL" type="range" min="6" max="48" step="1.5" value="21"><output id="ipLo">21 m</output></label>
+          <label>Aparejo <select id="ipA"><option value="j2">J2 a matajuntas (acera)</option><option value="j4">J4 en cuadrícula (plaza)</option><option value="j8">J8 rodado (aparcamiento)</option><option value="mixto">J6 + J2 por bandas (carril y acera)</option></select></label></div>
+          <div id="ipPlano" class="mt"></div><div id="ipRes" class="kpis mt"></div>
+          <p class="faint" style="font-size:12px">Las piezas salen de la serie J con juntas de 1,5 m y canto de plancha reciclada visible; la masa y el plástico aplican el modelo por m² de Aspe ${A.ev('doc')}. Acabados y aparejos: propuesta de la plataforma ◇; ninguna combinación acredita resbaladicidad, accesibilidad ni carga.</p></div></div>
       <div class="caja mt"><h3>Catálogo urbano · ${IP.APLICACIONES.length} aplicaciones <span class="ceja">${A.ev('doc', 'catálogo municipal iPath')}</span></h3>
         <div class="ip-apl">${grupos.map(g => `<div class="ip-gr"><div class="ceja mb">${A.esc(g)}</div>${IP.APLICACIONES.filter(a => a.grupo === g).map(a => `<div class="ip-a"><i>${A.esc(a.icono)}</i><div><b>${String(a.n).padStart(2, '0')} · ${A.esc(a.nombre)}</b><span class="mono faint">${A.esc(a.series)}</span></div></div>`).join('')}</div>`).join('')}</div>
         <p class="muted mt" style="font-size:12.5px">Prestaciones transversales: ${IP.TRANSVERSALES.map(A.esc).join(' · ')}. Fases: ${IP.FASES.map((x, i) => `${i + 1}. ${A.esc(x)}`).join(' · ')}.</p></div>
@@ -255,6 +291,12 @@
         <table class="t mt"><thead><tr><th>Familia</th><th>Actuación</th><th class="r">m²</th><th>Notas</th></tr></thead><tbody>${IP.ASPE.familias.map(x => `<tr><td class="mono">${A.esc(x.id)}</td><td>${A.esc(x.nombre)}</td><td class="r num">${x.m2 ? f(x.m2) : '—'}</td><td class="muted">${A.esc(x.nota)}</td></tr>`).join('')}</tbody></table></div>
       <p class="faint mt" style="font-size:12px">Fuentes: ${IP.FUENTES.map(x => A.esc(x.txt)).join(' · ')}. Nada de esta ficha acredita aptitud estructural ni de uso; las cifras de Aspe son base de proyecto.</p>
     </div>`;
+    let tex = 'estriado'; const $q = (q) => el.querySelector(q);
+    const pintarMod = () => { const m = modular(+$q('#ipW').value, +$q('#ipL').value, $q('#ipA').value), cnt = {}; m.piezas.forEach(p => { cnt[p.id] = (cnt[p.id] || 0) + 1; }); const m2 = m.W * m.L, t = IP.tramo(m.L, m.W);
+      $q('#ipLo').textContent = f(m.L, 1) + ' m'; $q('#ipPlano').innerHTML = modSVG(m, texIPath(tex, 120));
+      $q('#ipRes').innerHTML = A.kpi(f(m.piezas.length), 'piezas', Object.entries(cnt).map(([k, v]) => v + ' ' + k).join(' · ')) + A.kpi(f(m2, 1), 'm²', f(m.W, 1) + ' × ' + f(m.L, 1) + ' m') + A.kpi(f(t.plasticoKg / 1000, 2), 't', 'plástico reciclado', 'real') + A.kpi(f(t.masaKg / 1000, 1), 't', 'masa (losa peatonal)') + A.kpi(f(t.ha350M3, 1), 'm³', 'HA350'); };
+    el.querySelectorAll('.ip-t').forEach(b => b.onclick = () => { el.querySelectorAll('.ip-t').forEach(x => x.classList.toggle('on', x === b)); tex = b.dataset.tex; pintarMod(); });
+    ['#ipW', '#ipL', '#ipA'].forEach(q => $q(q).addEventListener('input', pintarMod)); pintarMod();
   }
 
   A.secciones.catalogo = {

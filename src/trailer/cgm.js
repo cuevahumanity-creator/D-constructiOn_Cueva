@@ -98,7 +98,7 @@
     { const p = K.panelLED(3.4, 0.6, 384); p.escribir(['Perfiles de pala', 'tramos sanos · ensayo de lote ◇'], '#B79CF2'); p.position.set(0, 3.7, 1.4); rack.add(p); }
     const carr = K.carretilla(0xf2b705); carr.scale.setScalar(1.15); Lp.add(carr);
     const opW = K.operario(0xc6f432); Lp.add(opW); const opL = K.operario(0xf59e0b); Lp.add(opL); const lector = K.lectorMano(); opL.add(lector); lector.position.set(0.3, 1.2, -0.2);
-    const KP = [[0, 70, 24, 52, 70, 2, 10], [0.12, BLX - 8, 11.5, BLZ + 16, BLX - 2, 1.4, BLZ], [0.3, BLX + 3, 10.5, BLZ + 13, BLX - 1, 1.2, BLZ], [0.46, BLX - 16, 10.5, BLZ + 14, BLX - 18, 1.4, BLZ + 1], [0.64, BLX + 10, 12, BLZ + 18, BLX + 20, 2.6, BLZ], [0.82, BLX + 22, 10, BLZ + 15, BLX + 30, 2.4, BLZ], [1, 60, 24, 58, 60, 1, 14]];
+    const KP = [[0, 70, 24, 52, 70, 2, 10], [0.12, BLX - 7, 10.5, BLZ + 17, BLX - 3, 1.4, BLZ], [0.3, BLX + 5, 9.5, BLZ + 14, BLX - 1, 1.2, BLZ], [0.46, BLX - 13, 9.5, BLZ + 15, BLX - 18, 1.4, BLZ + 1], [0.64, BLX + 11, 11.5, BLZ + 18, BLX + 20, 2.6, BLZ], [0.82, BLX + 23, 9.5, BLZ + 15, BLX + 30, 2.4, BLZ], [1, 60, 24, 58, 60, 1, 14]]; // cámaras en mitad de vano, entre pórticos
     function pintar(tp, t) { // tp: segundos de la fase de palas (0..10,4)
       const xs = segs.map(sg => sg.userData.x1), nC = 5, kc = cl(tp / 3.6), ci = Math.min(nC - 1, Math.floor(kc * nC)), kl = kc * nC - ci, baja = tp < 3.6 ? Math.sin(cl(kl) * Math.PI) : 0;
       sierra.position.set(BLX + (tp < 3.6 ? xs[ci] : xs[4] + 2.5 * sm(cl((tp - 3.6) / 1))), 0, BLZ); const yH = lerp(3.2, 0.5, baja); poleas.forEach(p => p.position.y = yH); hilo.position.y = yH; hilo.visible = tp < 3.6; poleas.forEach(p => p.rotation.z = t * 20);
@@ -263,7 +263,16 @@
     const flAr = FX.flujo({ n: 700, puntos: [[RX + 0.4, 0.7, RZ + 1.8], [RX + 7.4, 3.3, RZ + 4]], vel: 1.6, ancho: 0.4, alto: 0.04, escala: 0.06, geo: new T.IcosahedronGeometry(0.5, 0), colores: OB.PALETA.rcd }); g.add(flAr);
     const caidaAr = [0, 1, 2].map(k => { const e = FX.emisor({ n: 260, geo: new T.IcosahedronGeometry(0.5, 0), colores: OB.PALETA.rcd, semilla: 70 + k }); g.add(e); return e; });
     const polvoR = K.nube(200, 0xd8d0c2, 0.12, 74); g.add(polvoR);
-    const cargadora = (() => { const c = new T.Group(); g.add(c); caja(3.6, 1.4, 2.2, Mt.amarillo, 0, 1.3, 0, c); caja(1.4, 1.6, 1.8, Mt.cabina, -0.6, 2.7, 0, c); [-1.2, 1.2].forEach(x => [-1.1, 1.1].forEach(z => { const r = cil(0.75, 0.75, 0.5, Mt.goma, x, 0.75, z, c, 18); r.rotation.x = Math.PI / 2; })); const pala = caja(0.9, 1.0, 2.6, Mt.oscuro, 2.6, 0.9, 0, c); c.pala = pala; return c; })();
+    // pala cargadora articulada: bastidor trasero con motor y cabina, bastidor delantero con brazos de elevación y cuchara
+    const cargadora = (() => { const c = new T.Group(); g.add(c); const am = K.mS(0xf2b705, { roughness: 0.42, metalness: 0.25 });
+      caja(2.6, 1.2, 2.0, am, -1.4, 1.5, 0, c); caja(0.5, 1.0, 2.1, Mt.oscuro, -2.8, 1.4, 0, c); caja(1.6, 0.25, 2.2, am, -1.3, 2.2, 0, c); cil(0.09, 0.09, 1.0, Mt.oscuro, -2.0, 2.7, -0.6, c, 8);
+      const cab = new T.Group(); cab.position.set(-0.3, 2.3, 0); c.add(cab); caja(1.35, 1.55, 1.5, am, 0, 0.78, 0, cab); caja(1.37, 1.0, 1.52, Mt.cristal, 0.05, 0.95, 0, cab); caja(1.5, 0.1, 1.6, Mt.oscuro, 0, 1.6, 0, cab);
+      caja(1.6, 0.7, 1.4, am, 1.1, 1.2, 0, c); caja(0.5, 0.5, 0.5, Mt.oscuro, 0.3, 1.1, 0, c);
+      [[-1.5, 1], [-1.5, -1], [1.5, 1], [1.5, -1]].forEach(([x, s2]) => { const r = K.rueda(0.82, 0.55); r.position.set(x, 0.82, s2 * 1.15); c.add(r); });
+      const brazos = new T.Group(); brazos.position.set(1.4, 1.7, 0); c.add(brazos); [-0.7, 0.7].forEach(z => caja(2.6, 0.3, 0.22, am, 1.3, 0, z, brazos)); caja(0.25, 0.25, 1.6, am, 1.6, 0.15, 0, brazos);
+      const cil1 = cil(0.1, 0.1, 1, Mt.inox, 0, 0, 0, c, 8); const cuch = new T.Group(); cuch.position.set(2.6, 0, 0); brazos.add(cuch);
+      caja(0.12, 1.0, 2.7, Mt.oscuro, 0.5, -0.3, 0, cuch); caja(0.9, 0.1, 2.7, Mt.oscuro, 0.95, -0.8, 0, cuch); [-1.33, 1.33].forEach(z => caja(0.9, 0.9, 0.08, Mt.oscuro, 0.85, -0.38, z, cuch)); const carga = new T.Mesh(new T.SphereGeometry(0.75, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), K.mS(0xa8a093, { roughness: 1, map: OB.tex.tierra(2) })); carga.scale.set(0.7, 0.6, 1.6); carga.position.set(0.85, -0.75, 0); cuch.add(carga);
+      c.levantar = (k) => { brazos.rotation.z = lerp(-0.42, 0.55, k); cuch.rotation.z = lerp(0.15, -0.35, k); c.updateMatrixWorld(true); K.entre(cil1, new T.Vector3(0.6, 1.0, 0).applyMatrix4(c.matrixWorld), new T.Vector3(1.4, 0.2, 0).applyMatrix4(brazos.matrixWorld)); }; c.carga = carga; return c; })();
     // ---------- expedición: tres camiones con destino ----------
     const EXP = [['PLASTICPeople · escama y granza', 0x2f6f9e, 'bigbag'], ['PLAEX · mixto + árido + fibra de pala ◇', 0x2e6b4a, 'bala'], ['i-Slab · árido RCD + fibra ◇', 0xb8322a, 'arido']].map(([n, c, tipo], k) => {
       const cm = K.camion({ color: c, largo: 9 }); g.add(cm); const plat = caja(6.2, 0.15, 2.4, Mt.oscuro, -1.2, 1.3, 0, cm);
@@ -388,9 +397,9 @@
       flAr.pintar(tc, { t0: 29 }); caidaAr.forEach((e, k) => e.pintar(tc, { origen: [RX + 7.6 + k * 1.1, 2.4 - k * 0.2, RZ + 5.4], caja: [0.4, 0.1, 0.4], vel: [k * 0.4 - 0.2, 0, 1.9], disp: [0.4, 0.2, 0.4], g: -9.81, vidaA: 0.6, vidaB: 0.8, t0: 30, tope: 0, escala: 0.05 + k * 0.02, giro: 4 }));
       pilasR.forEach((m, k) => { const kk = 0.6 + sm(rango(tc, 30, 40)) * 0.6; m.scale.set(2.4 * kk, 1.7 * kk, 2.4 * kk); m.position.y = m.scale.y / 2; });
       polvoR.pintar(tc, { origen: [RX, 1.6, RZ], caja: [2.4, 0.5, 2.4], vel: [0.3, 0.6, 0.2], disp: [0.5, 0.3, 0.5], g: 0.05, vidaA: 2.5, vidaB: 3.5, t0: 0, escala: 0.8, crece: 0.9, giro: 0.4 });
-      { const cc = (tc % 8) / 8; cargadora.position.set(RX - 7 + Math.sin(cc * Math.PI * 2) * 2.5, 0, RZ + 3); cargadora.rotation.y = 0.2; cargadora.pala.position.y = 0.9 + Math.max(0, Math.sin(cc * Math.PI * 2)) * 1.8; }
+      { const cc = (tc % 9) / 9, ida = Math.sin(cc * Math.PI * 2); cargadora.position.set(RX - 9.5 + ida * 2.2, 0, RZ + 1.2); cargadora.rotation.y = 0; cargadora.levantar(cl(ida * 1.2)); cargadora.carga.visible = ida > -0.2; } // nunca llega a la machacadora (borde a RX − 1,7)
       // expedición
-      EXP.forEach((cm, k) => { const ue = rango(u, 0.9 + k * 0.02, 1.0), x = lerp(30 + k * 11, 150, sm(ue) * sm(ue)); cm.position.set(x, 0, 22.5); cm.rotation.y = 0; cm.rodar(x); cm.visible = u > 0.62; });
+      EXP.forEach((cm, k) => { const ue = cl((u - 0.9 - (2 - k) * 0.018) / 0.075), x = 30 + k * 12 + 110 * ue * ue; cm.position.set(x, 0, 22.5); cm.rotation.y = 0; cm.rodar(x); cm.visible = u > 0.62; }); // sale primero el de cabeza; misma marcha: no se alcanzan
       // patio
       opsP.forEach((o, i) => { const fase = t * 0.35 + i * 2.1, r = 3.2; if (i === 0) { o.position.set(-33 + Math.cos(fase) * 0.6, 0, 6); o.rotation.y = -Math.PI / 2; o.pose(u > 0.24 && u < 0.36 ? 'senalar' : 'pie'); } else { const x = lerp(-8, 30, ((fase / 6.283) + i * 0.3) % 1); o.position.set(x, 0, -3.8 + i * 7.5); o.rotation.y = 0; o.pose('andar', t * 1.1 + i); } });
       polvo.pintar(t, { origen: [0, 5, -4], caja: [80, 8, 24], vel: [0.05, 0.02, 0], disp: [0.05, 0.05, 0.05], g: 0, vidaA: 9, vidaB: 14, escala: 0.04, giro: 0.2 });
