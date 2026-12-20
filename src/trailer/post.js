@@ -18,14 +18,16 @@
         fragmentShader: 'uniform sampler2D t; uniform float umbral, rodilla; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float s = clamp(l - umbral + rodilla, 0.0, 2.0*rodilla); s = s*s/(4.0*rodilla+1e-4); float w = max(s, l - umbral)/max(l, 1e-4); gl_FragColor = vec4(c*w, 1.0); }' });
       this.mBlur = new T.ShaderMaterial({ uniforms: { t: { value: null }, dir: { value: new T.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
         fragmentShader: 'uniform sampler2D t; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb*0.227027; c += texture2D(t, vUv+dir*1.3846153).rgb*0.3162162; c += texture2D(t, vUv-dir*1.3846153).rgb*0.3162162; c += texture2D(t, vUv+dir*3.2307692).rgb*0.0702703; c += texture2D(t, vUv-dir*3.2307692).rgb*0.0702703; gl_FragColor = vec4(c, 1.0); }' });
-      this.mComp = new T.ShaderMaterial({ uniforms: { t: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, b4: { value: null }, bloom: { value: 0.55 }, exposicion: { value: 1.0 }, tiempo: { value: 0 }, vineta: { value: 0.32 }, grano: { value: 0.035 }, ca: { value: 0.0016 }, tinte: { value: new T.Vector3(1, 1, 1) }, sat: { value: 1.05 }, fundido: { value: 0 } },
+      this.mComp = new T.ShaderMaterial({ uniforms: { t: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, b4: { value: null }, bloom: { value: 0.55 }, exposicion: { value: 1.0 }, tiempo: { value: 0 }, vineta: { value: 0.32 }, grano: { value: 0.01 }, ca: { value: 0.0004 }, px: { value: new T.Vector2(1 / 1920, 1 / 1080) }, tinte: { value: new T.Vector3(1, 1, 1) }, sat: { value: 1.05 }, fundido: { value: 0 } },
         vertexShader: VS, depthTest: false, depthWrite: false,
-        fragmentShader: `uniform sampler2D t, b0, b1, b2, b3, b4; uniform float bloom, exposicion, tiempo, vineta, grano, ca, sat, fundido; uniform vec3 tinte; varying vec2 vUv;
+        fragmentShader: `uniform sampler2D t, b0, b1, b2, b3, b4; uniform float bloom, exposicion, tiempo, vineta, grano, ca, sat, fundido; uniform vec3 tinte; uniform vec2 px; varying vec2 vUv;
           vec3 aces(vec3 x){ const float a=2.51, b=0.03, c=2.43, d=0.59, e=0.14; return clamp((x*(a*x+b))/(x*(c*x+d)+e), 0.0, 1.0); }
           vec3 srgb(vec3 c){ return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4))-0.055, step(0.0031308, c)); }
           float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
           void main(){ vec2 d = vUv-0.5; float r2 = dot(d, d);
             vec3 c; c.r = texture2D(t, vUv + d*ca*r2*8.0).r; c.g = texture2D(t, vUv).g; c.b = texture2D(t, vUv - d*ca*r2*8.0).b;
+            vec3 vec4n = (texture2D(t, vUv + vec2(px.x, 0.0)).rgb + texture2D(t, vUv - vec2(px.x, 0.0)).rgb + texture2D(t, vUv + vec2(0.0, px.y)).rgb + texture2D(t, vUv - vec2(0.0, px.y)).rgb) * 0.25;
+            c = max(c + (c - vec4n) * 0.45, vec3(0.0)); // enfoque suave: más definición sin halos
             vec3 bl = texture2D(b0, vUv).rgb*0.32 + texture2D(b1, vUv).rgb*0.26 + texture2D(b2, vUv).rgb*0.2 + texture2D(b3, vUv).rgb*0.14 + texture2D(b4, vUv).rgb*0.08;
             c = (c + bl*bloom)*exposicion*tinte;
             c = aces(c); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, sat);
@@ -34,7 +36,7 @@
             gl_FragColor = vec4(c, 1.0); }` });
     }
     tam(w, h, pr) {
-      const W = Math.round(w * pr), H = Math.round(h * pr); this.rt.setSize(W, H);
+      const W = Math.round(w * pr), H = Math.round(h * pr); this.rt.setSize(W, H); this.mComp.uniforms.px.value.set(1 / W, 1 / H);
       for (let i = 0; i < this.niveles; i++) { const s = 2 ** (i + 1); this.a[i].setSize(Math.max(1, W / s | 0), Math.max(1, H / s | 0)); this.b[i].setSize(Math.max(1, W / s | 0), Math.max(1, H / s | 0)); }
     }
     pasada(mat, destino) { this.quad.material = mat; this.r.setRenderTarget(destino); this.r.render(this.escena, this.cam); }

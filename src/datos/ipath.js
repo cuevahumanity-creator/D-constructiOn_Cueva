@@ -86,6 +86,31 @@
     { id: 'aparcamiento', nombre: 'Plaza de aparcamiento (J6)', uso: 'rodado con registro', ev: 'hip' }
   ];
 
+  // Anillo iPath adaptado a la planta baja (◇ propuesta): huella = unión de las placas i-Slab del forjado inferior; anillo de 1,5 m
+  // de ancho a 0,75 m de la fachada, sobre una malla de 0,75 m (la trama i-Slab). Se cubre con J2 (3 × 1,5), J1 (1,5 × 1,5) y piezas
+  // de ajuste de 0,75 m donde la geometría no deja otra. Devuelve también el recorrido ordenado del anillo (para los robots).
+  P.anilloPB = function (piezas, o = {}) {
+    const C = 0.75, sep = o.sep != null ? o.sep : 1, anchoC = o.ancho != null ? o.ancho : 2; // celdas: holgura 0,75 m, ancho 1,5 m
+    const pl = piezas.filter(p => p.fam === 'islab' && p.placa && (p.nivel || 0) === 0 && (p.fase || 0) === 0 && !p.forjado && !p.cubiertaPlaca && !p.oculto);
+    if (!pl.length) return null;
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; pl.forEach(p => { x0 = Math.min(x0, p.x - p.sx / 2); x1 = Math.max(x1, p.x + p.sx / 2); z0 = Math.min(z0, p.z - p.sz / 2); z1 = Math.max(z1, p.z + p.sz / 2); });
+    const m = sep + anchoC + 2, ox = x0 - m * C, oz = z0 - m * C, nx = Math.round((x1 - x0) / C) + 2 * m, nz = Math.round((z1 - z0) / C) + 2 * m;
+    const F = new Uint8Array(nx * nz), id = (i, j) => j * nx + i, cx = (i) => ox + (i + 0.5) * C, cz = (j) => oz + (j + 0.5) * C;
+    pl.forEach(p => { for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = cx(i), z = cz(j); if (x > p.x - p.sx / 2 && x < p.x + p.sx / 2 && z > p.z - p.sz / 2 && z < p.z + p.sz / 2) F[id(i, j)] = 1; } });
+    const dilata = (A, k) => { const B = new Uint8Array(nx * nz); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { if (!A[id(i, j)]) continue; for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < nx && jj < nz) B[id(ii, jj)] = 1; } } return B; };
+    const D1 = dilata(F, sep), D2 = dilata(F, sep + anchoC), R = new Uint8Array(nx * nz); for (let k = 0; k < R.length; k++) R[k] = D2[k] && !D1[k] ? 1 : 0;
+    // teselado voraz: J2 (4 × 2 celdas, en las dos orientaciones), J1 (2 × 2) y ajuste (2 × 1, 1 × 2, 1 × 1)
+    const usado = new Uint8Array(nx * nz), out = [], cabe = (i, j, w, h) => { for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) { const ii = i + a, jj = j + b; if (ii >= nx || jj >= nz || !R[id(ii, jj)] || usado[id(ii, jj)]) return false; } return true; };
+    const pon = (i, j, w, h, f) => { for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) usado[id(i + a, j + b)] = 1; out.push({ x: ox + (i + w / 2) * C, z: oz + (j + h / 2) * C, l: w * C - 0.02, a: h * C - 0.02, rot: 0, f }); };
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (!R[id(i, j)] || usado[id(i, j)]) continue;
+      if (cabe(i, j, 4, 2)) pon(i, j, 4, 2, 'J2'); else if (cabe(i, j, 2, 4)) pon(i, j, 2, 4, 'J2'); else if (cabe(i, j, 2, 2)) pon(i, j, 2, 2, 'J1'); else if (cabe(i, j, 2, 1)) pon(i, j, 2, 1, 'ajuste'); else if (cabe(i, j, 1, 2)) pon(i, j, 1, 2, 'ajuste'); else pon(i, j, 1, 1, 'ajuste'); }
+    // recorrido: celdas del anillo ordenadas por ángulo alrededor del centro de la huella (vale para plantas en L, U o rectangulares)
+    const xc = (x0 + x1) / 2, zc = (z0 + z1) / 2, cel = []; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (R[id(i, j)]) cel.push({ x: cx(i), z: cz(j), ang: Math.atan2(cz(j) - zc, cx(i) - xc) });
+    cel.sort((a, b) => a.ang - b.ang);
+    const n = out.length, area = out.reduce((s2, q) => s2 + (q.l + 0.02) * (q.a + 0.02), 0);
+    return { piezas: out, celdas: cel, huella: { x0, x1, z0, z1 }, m2: area, n, cuenta: out.reduce((c, q) => (c[q.f] = (c[q.f] || 0) + 1, c), {}) };
+  };
+
   // Masa y plástico de un recorrido de ancho a (m) y largo L (m) ◇ (con el modelo material de Aspe)
   P.tramo = (L, a) => { const s = L * a, M = P.MODELO_M2; return { m2: s, piezasJ2: Math.ceil(s / 4.5), plasticoKg: s * M.plasticoKg, masaKg: s * M.masaKg, ha350M3: s * M.ha350M3 }; };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -257,6 +257,23 @@
     Object.assign(g, { n, yR, paso, yTabla, dCarga, lp, ap, hp, xb, zb, yAlto }); g.pose(0, 0); return g;
   };
 
+  // ---------- pórtico robótico de montaje: rueda por carriles fuera del anillo; la viga pasa por encima de la casa y el mástil
+  // telescópico baja en vertical a la pieza (nunca atraviesa muros). pose(x, z, yPunta, abre) ----------
+  K.portico = function (p, x0, x1, z0, z1, H) {
+    const Mt = K.mats(), Dm = K.matsD(), g = new T.Group(); p.add(g); const am = mS(0x1f3a6b, { roughness: 0.4, metalness: 0.35 }), W = z1 - z0;
+    [z0, z1].forEach(z => { caja(x1 - x0, 0.18, 0.3, Mt.acero, (x0 + x1) / 2, 0.09, z, g); caja(x1 - x0, 0.05, 0.6, Dm.aviso, (x0 + x1) / 2, 0.02, z, g); });
+    const puente = new T.Group(); g.add(puente);
+    [z0, z1].forEach(z => { caja(0.35, H, 0.35, am, -0.6, H / 2, z, puente); caja(0.35, H, 0.35, am, 0.6, H / 2, z, puente); caja(1.6, 0.4, 0.8, am, 0, 0.35, z, puente); [-0.5, 0.5].forEach(x => { const r = cil(0.22, 0.22, 0.2, Mt.goma, x, 0.24, z, puente, 14); r.rotation.x = Math.PI / 2; }); caja(1.4, 0.2, 0.2, am, 0, H * 0.55, z, puente); });
+    caja(0.5, 0.55, W + 0.6, am, 0, H + 0.2, (z0 + z1) / 2, puente); caja(0.52, 0.06, W + 0.6, Dm.aviso, 0, H + 0.5, (z0 + z1) / 2, puente);
+    K.motor(puente, 0.2, H + 0.65, z0 + 0.6, 0, 0.8); const bal = caja(0.14, 0.1, 0.14, Dm.pilotoA, 0, H + 0.55, z1, puente); bal.castShadow = false;
+    const carro = new T.Group(); puente.add(carro); caja(0.9, 0.5, 0.9, Mt.amarillo, 0, H + 0.6, 0, carro);
+    const t1 = caja(0.22, 1, 0.22, Mt.inox, 0, 0, 0, carro), t2 = caja(0.16, 1, 0.16, Mt.acero, 0, 0, 0, carro);
+    const pinza = new T.Group(); carro.add(pinza); caja(0.5, 0.08, 0.3, Mt.oscuro, 0, 0, 0, pinza); const dedos = [-1, 1].map(sg => caja(0.04, 0.22, 0.26, Mt.oscuro, sg * 0.2, -0.13, 0, pinza));
+    const pieza = caja(0.4064, 0.1016, 0.2032, mS(0xa7acb5, { roughness: 0.88 }), 0, -0.3, 0, pinza);
+    g.pose = (x, z, y, lleva) => { puente.position.x = x; carro.position.z = z; const yTop = H + 0.35, L = Math.max(0.3, yTop - y), l1 = Math.min(L, H * 0.55); t1.scale.y = l1; t1.position.y = yTop - l1 / 2; t2.scale.y = Math.max(0.2, L - l1 + 0.3); t2.position.y = yTop - l1 - (L - l1) / 2; pinza.position.y = y; pieza.visible = !!lleva; dedos.forEach((d, i) => d.position.x = (i ? 1 : -1) * (lleva ? 0.12 : 0.2)); };
+    g.H = H; g.pose((x0 + x1) / 2, (z0 + z1) / 2, H - 1); return g;
+  };
+
   // ---------- montón que se forma por lluvia de objetos ----------
   // Cono con talud natural (r, h) cuyo núcleo crece con k (0..1, volumen ∝ k). Cada objeto tiene su k de llegada: cae del cielo
   // dando vueltas, toca la superficie del montón en ese momento y se queda; los que llegan pronto quedan enterrados por los

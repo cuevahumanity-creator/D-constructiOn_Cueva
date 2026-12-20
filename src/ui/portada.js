@@ -302,8 +302,11 @@
     // perímetro en orden de colocación: esquinas J1 (1,5 × 1,5) y tramos de J2 (3 × 1,5 ajustados al lado)
     const piezas = [], esq = (x, z) => piezas.push({ x, z, lx: W, lz: W });
     const tira = (a0, a1, fijo, eje, rev) => { const n = Math.max(1, Math.round((a1 - a0) / L)), l = (a1 - a0) / n, ps = []; for (let i = 0; i < n; i++) { const m = a0 + (i + 0.5) * l; ps.push(eje === 'x' ? { x: m, z: fijo, lx: l, lz: W } : { x: fijo, z: m, lx: W, lz: l }); } piezas.push(...(rev ? ps.reverse() : ps)); };
-    esq(x0 + W / 2, z0 + W / 2); tira(x0 + W, x1 - W, z0 + W / 2, 'x'); esq(x1 - W / 2, z0 + W / 2); tira(z0 + W, z1 - W, x1 - W / 2, 'z');
-    esq(x1 - W / 2, z1 - W / 2); tira(x0 + W, x1 - W, z1 - W / 2, 'x', true); esq(x0 + W / 2, z1 - W / 2); tira(z0 + W, z1 - W, x0 + W / 2, 'z', true);
+    // CC 3.9: el anillo sigue el perímetro de la planta baja (CC.ipath.anilloPB); si no hay placas de planta baja, rectángulo como antes
+    const pb = CC.ipath && CC.ipath.anilloPB ? CC.ipath.anilloPB(casa.piezas) : null;
+    if (pb && pb.piezas.length) { const cxp = (pb.huella.x0 + pb.huella.x1) / 2, czp = (pb.huella.z0 + pb.huella.z1) / 2; pb.piezas.map(q => ({ x: q.x, z: q.z, lx: q.l + 0.02, lz: q.a + 0.02, ang: Math.atan2(q.z - czp, q.x - cxp) })).sort((p1, p2) => p1.ang - p2.ang).forEach(q => piezas.push(q)); }
+    else { esq(x0 + W / 2, z0 + W / 2); tira(x0 + W, x1 - W, z0 + W / 2, 'x'); esq(x1 - W / 2, z0 + W / 2); tira(z0 + W, z1 - W, x1 - W / 2, 'z');
+    esq(x1 - W / 2, z1 - W / 2); tira(x0 + W, x1 - W, z1 - W / 2, 'x', true); esq(x0 + W / 2, z1 - W / 2); tira(z0 + W, z1 - W, x0 + W / 2, 'z', true); }
     const n = piezas.length, TB = 0.02, TC = 0.08;
     const mB = new T.MeshStandardMaterial({ roughness: 0.6 }), mL = new T.MeshStandardMaterial({ color: '#e4dfd3', roughness: 0.88 }), mLed = new T.MeshBasicMaterial({ color: '#56DCE6', toneMapped: false });
     const base = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mB, n), losa = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mL, n), led = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mLed, n);

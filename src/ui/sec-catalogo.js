@@ -257,7 +257,7 @@
     const M = IP.MODELO_M2, an = A.estado.an, casa = an.casa;
     // anillo de obra ◇: perímetro de la huella más 1,2 m de holgura, 1,5 m de ancho (J2 + J1 en esquinas)
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; casa.piezas.forEach(p => { if (p.oculto || !p.sx || p.fam === 'exterior') return; const b = CC.casa.caja(p); x0 = Math.min(x0, b[0]); x1 = Math.max(x1, b[3]); z0 = Math.min(z0, b[2]); z1 = Math.max(z1, b[5]); });
-    const lx = (x1 - x0) + 2 * 1.2, lz = (z1 - z0) + 2 * 1.2, anillo = IP.tramo(2 * (lx + lz) + 4 * 1.5, 1.5);
+    const lx = (x1 - x0) + 2 * 1.2, lz = (z1 - z0) + 2 * 1.2, pbA = IP.anilloPB ? IP.anilloPB(casa.piezas) : null, anillo = pbA ? IP.tramo(pbA.m2 / 1.5, 1.5) : IP.tramo(2 * (lx + lz) + 4 * 1.5, 1.5); /* CC 3.9: perímetro de planta baja */
     const grupos = [...new Set(IP.APLICACIONES.map(a => a.grupo))];
     el.innerHTML = `<div class="pad">
       <div class="ip-cab"><div><span class="fam util">iPath · Eco-iPath by CUEVA ${A.ev('doc', 'catálogo municipal')}</span><h2 class="mt">${A.esc(IP.LEMA)}</h2>
@@ -273,7 +273,7 @@
         <div class="caja"><h3>Exteriores de la vivienda CC <span class="ceja">${A.ev('sim', 'propuesta de la plataforma')}</span></h3>
           ${IP.EXTERIORES.map(e => `<div class="aviso m" style="margin-bottom:6px"><b>${A.esc(e.nombre)}</b> — ${A.esc(e.uso)}</div>`).join('')}
           <table class="t mt"><tr><td>Anillo de obra de tu diseño activo</td><td class="r num">${f(anillo.m2, 0)} m² · ${f(anillo.piezasJ2)} J2 eq.</td></tr><tr><td>Plástico reciclado</td><td class="r num">${f(anillo.plasticoKg / 1000, 2)} t</td></tr><tr><td>Hormigón HA350</td><td class="r num">${f(anillo.ha350M3, 1)} m³</td></tr><tr><td>Masa</td><td class="r num">${f(anillo.masaKg / 1000, 1)} t</td></tr></table>
-          <p class="faint mt" style="font-size:12px">Huella del diseño activo + 1,2 m de holgura, anillo de 1,5 m. Primero pista de los robots durante el montaje; después acera o vuelta al stock. Orden de magnitud ◇.</p></div>
+          <p class="faint mt" style="font-size:12px">Anillo de 1,5 m a 0,75 m del perímetro de planta baja del diseño activo (J2, J1 y piezas de ajuste). Primero pista de los robots durante el montaje; después acera o vuelta al stock. Orden de magnitud ◇.</p></div>
       </div>
       <div class="caja mt"><h3>Texturas y modulación <span class="ceja">módulo de 1,5 m · series J ${A.ev('doc')} · acabados ${A.ev('sim', 'propuesta')}</span></h3>
         <div class="ip-tex">${TEXIP.map(([k, n, u], i) => `<button class="ip-t${i === 1 ? ' on' : ''}" data-tex="${k}"><img src="${texIPath(k)}" alt=""><b>${A.esc(n)}</b><span>${A.esc(u)}</span></button>`).join('')}</div>

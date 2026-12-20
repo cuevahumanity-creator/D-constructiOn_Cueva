@@ -11,7 +11,7 @@
   // rótulo de neón: texto con halo sobre fondo transparente (aditivo, sin tono)
   function neon(txt, col, w, h, px = 1024) {
     const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); const x = c.getContext('2d');
-    x.clearRect(0, 0, c.width, c.height); x.font = `800 ${Math.round(c.height * 0.62)}px Archivo, Inter, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.clearRect(0, 0, c.width, c.height); let fs = Math.round(c.height * 0.62); x.font = `800 ${fs}px Archivo, Inter, sans-serif`; const ancho = x.measureText(txt).width; if (ancho > c.width * 0.86) { fs = Math.floor(fs * c.width * 0.86 / ancho); x.font = `800 ${fs}px Archivo, Inter, sans-serif`; } x.textAlign = 'center'; x.textBaseline = 'middle'; // el texto cabe siempre en el rótulo
     for (const [b, a] of [[40, 0.55], [18, 0.8], [4, 1]]) { x.shadowColor = col; x.shadowBlur = b; x.fillStyle = a === 1 ? '#ffffff' : col; x.globalAlpha = a; x.fillText(txt, c.width / 2, c.height / 2); }
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
     const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, color: new T.Color(1.6, 1.6, 1.6) })); m.renderOrder = 5; return m;
@@ -21,12 +21,12 @@
     const Mt = K.mats(), Dm = K.matsD(), OM = OB.materiales(), g = new T.Group(); g.visible = false; ctx.escena.add(g); const dummy = new T.Object3D(), R = FX.rng(777);
     const RAD = 30, N = 8;
     // suelo de plaza oscura con anillos de luz y pistas radiales
-    const plaza = new T.Mesh(new T.CircleGeometry(60, 96), K.mS(0xffffff, { roughness: 0.42, metalness: 0.35, map: OB.tex.asfalto(40) })); // asfalto mojado: refleja el neón plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.01; plaza.receiveShadow = true; g.add(plaza);
+    const plaza = new T.Mesh(new T.CircleGeometry(60, 96), K.mS(0xffffff, { roughness: 0.42, metalness: 0.35, map: OB.tex.asfalto(40) })); /* asfalto mojado: refleja el neón */ plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.01; plaza.receiveShadow = true; g.add(plaza);
     [9, 18.5, 44].forEach((r, i) => { const a = new T.Mesh(new T.TorusGeometry(r, 0.06, 6, 160), K.brillo(i === 1 ? 0xc6f432 : 0x56dce6, 2.2)); a.rotation.x = Math.PI / 2; a.position.y = 0.04; g.add(a); });
     const COL = ['#56DCE6', '#ff4fa3', '#ffb020', '#b79cf2', '#7dff8a', '#4fa3ff', '#E8894A', '#e9eef2'];
     const st = []; // estaciones
     const base = (k) => { const a = k / N * Math.PI * 2 + 0.2, G = new T.Group(); G.position.set(Math.cos(a) * RAD, 0, Math.sin(a) * RAD); G.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); g.add(G); return { a, G }; };
-    const cartel = (G, txt, col, y = 7.2, w = 9) => { const n = neon(txt, col, w, w * 0.18); n.position.set(0, y, 3.2); G.add(n); return n; };
+    const cartel = (G, txt, col, y = 7.2, w = 9) => { const n = neon(txt, col, w, w * 0.18); n.position.set(0, y, 3.2); G.add(n); G.userData.sy = y; return n; };
     // interior de escaparate: lineales con producto de colores bajo luz cálida (textura, no un panel plano)
     const interior = (sem) => FX.canvas('interior' + sem, 256, (x, n) => { const R2 = FX.rng(sem % 997 + 3), gr = x.createLinearGradient(0, 0, 0, n); gr.addColorStop(0, '#fff4dc'); gr.addColorStop(1, '#b89a72'); x.fillStyle = gr; x.fillRect(0, 0, n, n);
       for (let f = 0; f < 4; f++) { const y = n * (0.18 + f * 0.2); x.fillStyle = '#5a4a3a'; x.fillRect(0, y + 22, n, 4); for (let i = 0; i < 40; i++) { x.fillStyle = `hsl(${Math.floor(R2() * 360)},70%,${45 + R2() * 20}%)`; x.fillRect(i * n / 40 + 1, y + 22 - 8 - R2() * 12, n / 40 - 2, 22); } }
@@ -92,21 +92,59 @@
     g.add(M);
     const holo = neon('TODO VA A ALGÚN SITIO', '#c6f432', 16, 1.6); holo.position.set(0, 11, 0); g.add(holo);
     const faros = st.map((S, k) => { const l = new T.PointLight(new T.Color(COL[k]), 0, 38, 1.6); l.position.copy(S.G.position).multiplyScalar(0.86).setY(6); g.add(l); return l; });
-    // cámara: recorrido por las estaciones a golpe de látigo y subida final sobre el anillo
-    const KC = []; st.forEach((S, k) => { const a = S.a, u0 = 0.03 + k * 0.083, ta = a + 0.3, tb = a + 0.16;
-      KC.push([u0, Math.cos(ta) * (RAD - 19), 4.4 + (k % 2) * 1.6, Math.sin(ta) * (RAD - 19), Math.cos(a) * (RAD - 1), 4.6, Math.sin(a) * (RAD - 1)]);
-      KC.push([u0 + 0.06, Math.cos(tb) * (RAD - 15), 5.4, Math.sin(tb) * (RAD - 15), Math.cos(a) * (RAD - 1), 4.4, Math.sin(a) * (RAD - 1)]); });
-    KC.unshift([0, 0, 60, 70, 0, 0, 0]); KC.push([0.74, 18, 30, 42, 0, 3, 0], [0.86, 0, 46, 28, 0, 2, 0], [1, 0, 30, 18, 0, 3, 0]);
-    const CHIPS = st.map(S => S.nombre);
+    // ---------- gente de plástico (el concepto de la portada): multitud translúcida que consume y camina por la ciudad;
+    // al final el montón se la traga y la naturaleza lo cubre sin digerirlo ----------
+    const fundir = (gs) => T.mergeGeometries(gs.map(x => x.index ? x.toNonIndexed() : x));
+    const geoCuerpo = fundir([new T.CylinderGeometry(0.19, 0.14, 0.64, 10).translate(0, 1.13, 0), new T.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.44, 0), new T.SphereGeometry(0.15, 10, 6).scale(1.1, 0.6, 0.8).translate(0, 0.82, 0),
+      ...[-1, 1].map(s2 => new T.CylinderGeometry(0.055, 0.045, 0.66, 6).rotateZ(s2 * 0.1).translate(s2 * 0.26, 1.1, 0)), new T.CylinderGeometry(0.05, 0.05, 0.08, 6).translate(0, 1.55, 0), new T.SphereGeometry(0.125, 12, 10).translate(0, 1.7, 0)]);
+    const geoPierna = new T.CylinderGeometry(0.075, 0.06, 0.82, 7).translate(0, -0.41, 0);
+    const mp = new T.MeshPhysicalMaterial({ roughness: 0.14, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.1, transparent: true, opacity: 0.86 });
+    mp.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.5;'); }; mp.customProgramCacheKey = () => 'cc38-gente';
+    const NPG = 320, cuerpos = new T.InstancedMesh(geoCuerpo, mp, NPG), piI = new T.InstancedMesh(geoPierna, mp, NPG), piD = new T.InstancedMesh(geoPierna, mp, NPG);
+    [cuerpos, piI, piD].forEach(m => { m.frustumCulled = false; m.castShadow = true; g.add(m); });
+    const PC = ['#ff4d6d', '#ffd23f', '#3fa7ff', '#47e5bc', '#ff8f3f', '#c77dff', '#8ee3f5', '#f5f5f0', '#9bff6a'], GENTE = [], cg = new T.Color();
+    for (let i = 0; i < NPG; i++) { const r0 = 10 + Math.pow(R(), 0.8) * 13; GENTE.push({ r0, a0: R() * 6.283, dir: R() < 0.5 ? 1 : -1, v: 1.0 + R() * 0.6, fase: R() * 6.283, s: 0.92 + R() * 0.2, rho: Math.sqrt(R()), d: R() * 0.05 }); cg.set(PC[i % PC.length]); [cuerpos, piI, piD].forEach(m => m.setColorAt(i, cg)); }
+    const mY = new T.Matrix4(), vH = new T.Vector3();
+    function pintarGente(uc, t) { const kC = sm(rango(uc, 0.79, 0.88));
+      for (let i = 0; i < NPG; i++) { const p = GENTE[i], kS = sm(rango(uc, 0.84 + p.d, 0.92 + p.d)), andar = 1 - kC * 0.85;
+        const a = p.a0 + p.dir * p.v / p.r0 * t * andar, rL = p.r0 + Math.sin(t * 0.3 + p.fase) * 0.8, rH = 7.5 * (0.35 + 0.6 * p.rho), r = lerp(rL, rH, kC);
+        const x = Math.cos(a) * r, z = Math.sin(a) * r, tx = -Math.sin(a) * p.dir, tz = Math.cos(a) * p.dir, cx2 = -x, cz2 = -z, hx = lerp(tx, cx2, kC), hz = lerp(tz, cz2, kC), yaw = Math.atan2(hx, hz);
+        const sw = Math.sin(t * 5.2 * p.v * andar + p.fase), yS = 4.6 * (1 - Math.min(1, r / 7.5)) * kC; // sube por el talud mientras se hunde
+        const y = Math.abs(sw) * 0.04 * andar + yS - kS * 2.2, vis = kS < 0.999 ? p.s : 0.0001;
+        dummy.position.set(x, y, z); dummy.rotation.set(kS * 0.5, yaw, 0, 'YXZ'); dummy.scale.setScalar(vis); dummy.updateMatrix(); cuerpos.setMatrixAt(i, dummy.matrix);
+        mY.makeRotationY(yaw); [[piI, 1], [piD, -1]].forEach(([m, sg]) => { vH.set(sg * 0.1 * p.s, 0.82 * p.s, 0).applyMatrix4(mY); dummy.position.set(x + vH.x, y + vH.y, z + vH.z); dummy.rotation.set(sg * sw * 0.45 * andar, yaw, 0, 'YXZ'); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); }); }
+      cuerpos.instanceMatrix.needsUpdate = piI.instanceMatrix.needsUpdate = piD.instanceMatrix.needsUpdate = true; }
+    // naturaleza sobre el montón: hierba, matas y árboles que brotan de abajo arriba; el núcleo verdea
+    const NH = 2600, hierba = new T.InstancedMesh(new T.ConeGeometry(0.05, 0.55, 3).translate(0, 0.27, 0), K.mS(0xffffff, { roughness: 0.9 }), NH), HB = [];
+    for (let i = 0; i < NH; i++) { const a = R() * 6.283, rho = Math.sqrt(R()) * 1.35, rr = 7.5 * rho, y = rho < 1 ? (7.5 - rr) * 4.6 / 7.5 : 0; HB.push([Math.cos(a) * rr, y, Math.sin(a) * rr, 1 - Math.min(1, rho) * 0.85 + R() * 0.25, 0.6 + R() * 0.9]); hierba.setColorAt(i, cg.setHSL(0.22 + R() * 0.08, 0.5, 0.25 + R() * 0.15)); }
+    hierba.frustumCulled = false; g.add(hierba);
+    const NB = 150, matas = new T.InstancedMesh(new T.IcosahedronGeometry(0.5, 1), K.mS(0xffffff, { roughness: 0.95, flatShading: true }), NB), MB2 = [];
+    for (let i = 0; i < NB; i++) { const a = R() * 6.283, rho = Math.sqrt(R()) * 1.2, rr = 7.5 * rho, y = rho < 1 ? (7.5 - rr) * 4.6 / 7.5 : 0; MB2.push([Math.cos(a) * rr, y, Math.sin(a) * rr, 1 - Math.min(1, rho) * 0.8 + R() * 0.2, 0.5 + R() * 1.0]); matas.setColorAt(i, cg.setHSL(0.25 + R() * 0.07, 0.45, 0.22 + R() * 0.12)); }
+    matas.frustumCulled = false; g.add(matas);
+    const arbolesN = [...Array(12)].map((_, i) => { const a2 = i / 12 * 6.283 + R(), rr = 1.5 + R() * 5.5, ar = new T.Group(); ar.position.set(Math.cos(a2) * rr, (7.5 - rr) * 4.6 / 7.5 - 0.2, Math.sin(a2) * rr); K.cil(0.12, 0.2, 2.2, K.mS(0x5a4632), 0, 1.1, 0, ar, 6);
+      [[0, 2.6, 0, 1.3], [0.5, 3.3, 0.2, 0.9], [-0.4, 3.1, -0.3, 0.95]].forEach(([x, y, z, rad]) => { const c2 = new T.Mesh(new T.IcosahedronGeometry(rad, 1), K.mS(0x4f8f34, { roughness: 0.9, flatShading: true })); c2.position.set(x, y, z); c2.castShadow = true; ar.add(c2); }); ar.userData.th = 0.3 + R() * 0.5; g.add(ar); return ar; });
+    const verde = new T.Color(0x4d6b38), gris = new T.Color(0x6f6a66);
+    function pintarNaturaleza(kN) { const vis = kN > 0.001; hierba.visible = matas.visible = vis;
+      if (vis) { for (let i = 0; i < NH; i++) { const b = HB[i], k = sm((kN - b[3] * 0.7) / 0.18); dummy.position.set(b[0], b[1], b[2]); dummy.rotation.set(0, i, 0); dummy.scale.set(1, Math.max(0.0001, k * b[4]), 1); dummy.scale.multiplyScalar(k > 0 ? 1 : 0.0001); dummy.updateMatrix(); hierba.setMatrixAt(i, dummy.matrix); } hierba.instanceMatrix.needsUpdate = true;
+        for (let i = 0; i < NB; i++) { const b = MB2[i], k = sm((kN - b[3] * 0.75) / 0.2); dummy.position.set(b[0], b[1], b[2]); dummy.rotation.set(0, i, 0); dummy.scale.setScalar(Math.max(0.0001, k * b[4])); dummy.updateMatrix(); matas.setMatrixAt(i, dummy.matrix); } matas.instanceMatrix.needsUpdate = true; }
+      arbolesN.forEach(a2 => { const k = sm((kN - a2.userData.th) / 0.3); a2.visible = k > 0.01; a2.scale.setScalar(Math.max(0.01, k)); });
+      const nuc = M.children[0]; if (nuc && nuc.material) nuc.material.color.copy(gris).lerp(verde, sm(kN * 1.4)); }
+    // cámara: bajada entre la gente, estaciones más pausadas (rótulo centrado, bajo la franja del HUD) y el montón que se los traga
+    const KC = [[0, 0, 62, 58, 0, 0, 0], [0.06, -4, 5.5, 18, 4, 2.2, 4], [0.11, 3, 1.8, 15, -8, 1.7, 6]]; // bajada entre la gente, lejos de las estaciones
+    st.forEach((S, k) => { const a = S.a, u0 = 0.15 + k * 0.08, ta = a + 0.3, tb = a + 0.17, sy = S.G.userData.sy || 7.2, d1 = RAD - 19 - (sy > 9 ? 3 : 0), d2 = RAD - 15 - (sy > 9 ? 3 : 0);
+      KC.push([u0, Math.cos(ta) * d1, sy * 0.42 + 1.2, Math.sin(ta) * d1, Math.cos(a) * (RAD - 1), sy * 0.78, Math.sin(a) * (RAD - 1)]);
+      KC.push([u0 + 0.055, Math.cos(tb) * d2, sy * 0.45 + 1.4, Math.sin(tb) * d2, Math.cos(a) * (RAD - 1), sy * 0.76, Math.sin(a) * (RAD - 1)]); });
+    KC.push([0.8, 0, 18, 32, 0, 2, 0], [0.88, 11, 6.5, 16, 0, 2.6, 0], [0.95, -6, 5, 13, 0, 3.2, 0], [1, -11, 6, 15, 0, 3.2, 0]);
+    const CHIPS = ['Gente de plástico'].concat(st.map(S => S.nombre), ['Bajo tierra']);
     function actualizar(u, t, noche) {
-      g.visible = true; const ks = Math.min(N - 1, Math.max(0, Math.floor((u - 0.03) / 0.083))), kG = sm(rango(u, 0.0, 0.82));
-      st.forEach((S, k) => S.pintar(t, 1, kG)); flujos.forEach((fl, k) => fl.pintar(t, {}));
-      M.pintar(sm(rango(u, 0.12, 0.85)), t); holo.visible = u > 0.72; holo.material.opacity = sm(rango(u, 0.72, 0.8)); holo.lookAt(holo.position.clone().add(new T.Vector3(0, 0, 1)));
-      faros.forEach((l, k) => l.intensity = 70 * noche);
-      const S = st[ks];
-      return { K: KC, amb: ['noche', 'noche', 0], rs: 40, ks, h: { ceja: 'El origen del residuo', titulo: 'Usar y tirar.', chips: CHIPS, chip: ks, sub: S.nombre, texto: `${S.sub}. Cada punto del sistema de consumo genera su corriente; todas acaban en el mismo sitio si nadie las gestiona.`, ev: 'hip',
-        kpis: [{ l: 'Puntos de generación', v: String(N), c: 'en una sola ciudad', col: 'blanco' }, { l: 'Corrientes', v: '3', c: 'plástico · RCD · palas', col: 'cian' }, { l: 'Destino sin gestión', v: 'vertedero', c: 'o incineración ◇', col: 'ambar' }, { l: 'Lo que cabe hacer', v: 'casas', c: 'D-constructiOn', col: 'lima' }],
-        puntos: [{ p: S.G.position.clone().setY(9.5), t: S.nombre, d: S.sub }] } };
+      g.visible = true; const est = Math.min(N - 1, Math.max(0, Math.floor((u - 0.14) / 0.08))), fase = u < 0.14 ? 0 : u < 0.79 ? 1 + est : N + 1, kG = sm(rango(u, 0.0, 0.82));
+      st.forEach((S, k) => S.pintar(t, u < 0.84 ? 1 : 0, kG)); flujos.forEach((fl, k) => { fl.visible = u < 0.84; if (fl.visible) fl.pintar(t, {}); });
+      M.pintar(sm(rango(u, 0.06, 0.86)), t); holo.visible = u > 0.74 && u < 0.9; holo.material.opacity = sm(rango(u, 0.74, 0.8)) * (1 - sm(rango(u, 0.86, 0.9))); holo.lookAt(holo.position.clone().add(new T.Vector3(0, 0, 1)));
+      faros.forEach((l, k) => l.intensity = 70 * noche); pintarGente(u, t); pintarNaturaleza(rango(u, 0.86, 1));
+      const S = st[est], TXA = [['Gente de plástico', 'Una ciudad que compra, usa y tira. Cada persona deja tras de sí envases, bolsas, vasos, ropa y escombro: no hay un culpable, hay un sistema.'],
+        ['Bajo tierra', 'Lo que no se gestiona se entierra: el montón se traga a quien lo hizo y la naturaleza lo cubre, pero no lo digiere. Debajo, durante siglos ◇.']];
+      const tx = fase === 0 ? TXA[0] : fase === N + 1 ? TXA[1] : [S.nombre, `${S.sub}. Cada punto del sistema de consumo genera su corriente; todas acaban en el mismo sitio si nadie las gestiona.`];
+      return { K: KC, amb: fase === N + 1 ? ['noche', 'alba', sm(rango(u, 0.86, 1))] : ['noche', 'noche', 0], rs: fase === N + 1 ? 22 : 40, ks: est, h: { ceja: 'El origen del residuo', titulo: 'Usar y tirar.', chips: CHIPS, chip: fase, sub: tx[0], texto: tx[1], ev: 'hip', kpis: null, puntos: [] } };
     }
     return { g, actualizar };
   };

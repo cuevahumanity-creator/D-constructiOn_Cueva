@@ -30,9 +30,10 @@
     const g = new T.Group(); g.visible = false; ctx.escena.add(g); const Mt = K.mats(), dummy = new T.Object3D(), N = ctx.NODOS;
     const rioX = (z) => 52 + Math.sin(z / 70) * 16 + Math.sin(z / 23) * 4;
     // relieve: colinas que rodean la llanura, valle del río
+    const ruido = (x, z) => Math.sin(x * 0.011) * Math.cos(z * 0.013) * 0.5 + Math.sin(x * 0.027 + 1.3) * Math.sin(z * 0.021 + 0.4) * 0.3 + Math.sin(x * 0.061 + z * 0.047) * 0.15 + 0.35;
+    const altura = (x, z) => { const r = Math.hypot(x, z - 20), dr = Math.abs(x - rioX(z)); let h = sm((r - 165) / 170) * (ruido(x, z) * 55 + 8) * sm((dr - 12) / 40); return Math.max(h, 0) - (dr < 9 ? (1 - dr / 9) * 2.2 : 0); };
     { const S = 1100, seg = 150, geo = new T.PlaneGeometry(S, S, seg, seg); geo.rotateX(-Math.PI / 2); const P = geo.attributes.position, col = new Float32Array(P.count * 3), c = new T.Color();
-      const ruido = (x, z) => Math.sin(x * 0.011) * Math.cos(z * 0.013) * 0.5 + Math.sin(x * 0.027 + 1.3) * Math.sin(z * 0.021 + 0.4) * 0.3 + Math.sin(x * 0.061 + z * 0.047) * 0.15 + 0.35;
-      for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z - 20), dr = Math.abs(x - rioX(z)); let h = sm((r - 165) / 170) * (ruido(x, z) * 55 + 8) * sm((dr - 12) / 40); h = Math.max(h, 0) - (dr < 9 ? (1 - dr / 9) * 2.2 : 0); P.setY(i, h - 0.06);
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); const h = altura(x, z); P.setY(i, h - 0.06);
         const k = cl(h / 50); c.setRGB(...(h < 0 ? [0.32, 0.3, 0.26] : [lerp(0.33, 0.52, k), lerp(0.42, 0.47, k), lerp(0.24, 0.36, k)])); col.set([c.r, c.g, c.b], i * 3); }
       geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.computeVertexNormals();
       const m = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.98, map: OB.tex.cesped ? OB.tex.cesped(220) : null })); m.receiveShadow = true; g.add(m); }
@@ -64,8 +65,42 @@
     { const tx = K.texIPath().clone(); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(126 / 3, 96 / 1.5); tx.needsUpdate = true;
       const s = new T.Mesh(new T.PlaneGeometry(126, 96), K.mS(0xffffff, { map: tx, roughness: 0.85 })); s.rotation.x = -Math.PI / 2; s.position.set(2, 0.03, 0); s.receiveShadow = true; g.add(s);
       const borde = new T.Mesh(new T.RingGeometry(0, 1, 4), K.brillo(0xc6f432, 1.2)); borde.visible = false; g.add(borde); }
-    // anillos marcadores bajo cada instalación (se leen desde la vista de conjunto)
-    [['cgm', 54], ['tablero', 28], ['plaex', 26], ['islab', 30]].forEach(([k, r]) => { const p = N[k]; const m = new T.Mesh(new T.RingGeometry(r - 0.7, r, 120), new T.MeshBasicMaterial({ color: new T.Color(0.78, 0.96, 0.2).multiplyScalar(1.5), transparent: true, opacity: 0.55, toneMapped: false, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.14, p.z); g.add(m); });
+    // ---------- paisaje continuo: campos en mosaico, bosques en las colinas, aldeas, más aerogeneradores ----------
+    const R3 = FX.rng(808), cerca = [];
+    curvas.forEach(cur => { for (let i = 0; i <= 60; i++) cerca.push(cur.getPointAt(i / 60)); });
+    const libre = (x, z, m) => { if (Math.abs(x - 2) < 70 + m && Math.abs(z) < 54 + m) return false; if (x > -110 - m && x < 110 + m && z > 125 - m && z < 220 + m) return false; if (Math.abs(x - rioX(z)) < 14 + m) return false;
+      for (const k of ['cgm', 'tablero', 'plaex', 'islab']) { const p = N[k], rr = k === 'cgm' ? 75 : 50; if (Math.hypot(x - p.x, z - p.z) < rr + m) return false; } for (const q of cerca) if (Math.hypot(x - q.x, z - q.z) < 9 + m) return false; return true; };
+    { const surco = FX.canvas('surcos', 128, (x, n) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, n, n); for (let y = 0; y < n; y += 8) { x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, y, n, 3); } }, 1).clone(); surco.wrapS = surco.wrapT = T.RepeatWrapping; surco.repeat.set(6, 6); surco.needsUpdate = true;
+      const CAMPO = ['#8d9a4a', '#a7a05a', '#c2b06a', '#6f8a3e', '#9c7f52', '#7d9a52', '#b9a35e', '#5f7a3a'], lista = [];
+      for (let x = -420; x <= 420; x += 38) for (let z = -400; z <= 430; z += 38) { const jx = x, jz = z, r = Math.hypot(jx, jz - 20); if (r > 430 || !libre(jx, jz, 16)) continue; const h = altura(jx, jz); if (h > 22) continue; lista.push([jx, h, jz]); }
+      const campos = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), K.mS(0xffffff, { map: surco, roughness: 0.97 }), lista.length);
+      lista.forEach(([x, h, z], i) => { dummy.position.set(x, h + 0.08, z); dummy.rotation.set(0, R3() < 0.5 ? 0 : Math.PI / 2, 0); dummy.scale.set(36.6, 1, 36.6); /* mosaico: lindes finas entre parcelas */ dummy.updateMatrix(); campos.setMatrixAt(i, dummy.matrix); campos.setColorAt(i, new T.Color(CAMPO[Math.floor(R3() * CAMPO.length)])); });
+      campos.receiveShadow = true; g.add(campos); }
+    { const NT = 1600, tron = new T.InstancedMesh(new T.CylinderGeometry(0.25, 0.4, 3, 5).translate(0, 1.5, 0), K.mS(0x4a3a2c), NT), copa = new T.InstancedMesh(new T.IcosahedronGeometry(2.4, 1).translate(0, 4.6, 0), K.mS(0xffffff, { roughness: 0.9, flatShading: true }), NT); let n = 0, intentos = 0;
+      while (n < NT && intentos++ < 30000) { const a = R3() * 6.283, r = 150 + Math.sqrt(R3()) * 280, x = Math.cos(a) * r, z = Math.sin(a) * r + 20; if (!libre(x, z, 4)) continue; const h = altura(x, z); if (h < 2 && R3() < 0.75) continue; const sc = 0.7 + R3() * 0.9;
+        dummy.position.set(x, h - 0.2, z); dummy.rotation.set(0, R3() * 6, 0); dummy.scale.set(sc, sc * (0.9 + R3() * 0.5), sc); dummy.updateMatrix(); tron.setMatrixAt(n, dummy.matrix); copa.setMatrixAt(n, dummy.matrix); copa.setColorAt(n, new T.Color().setHSL(0.24 + R3() * 0.08, 0.42, 0.2 + R3() * 0.12)); n++; }
+      tron.count = copa.count = n; copa.castShadow = true; g.add(tron, copa); }
+    { const NC2 = 150, cuerpo = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), K.mS(0xffffff, { roughness: 0.85 }), NC2), techo = new T.InstancedMesh(new T.ConeGeometry(0.75, 0.6, 4).rotateY(Math.PI / 4).translate(0, 0.3, 0), K.mS(0xffffff, { roughness: 0.8 }), NC2); let n = 0;
+      const aldeas = [[-200, 60], [-180, -120], [170, 110], [210, -140], [-60, -170], [60, 180], [250, 20], [-260, -20]];
+      aldeas.forEach(([ax, az]) => { for (let k = 0; k < 19 && n < NC2; k++) { const x = ax + (R3() - 0.5) * 60, z = az + (R3() - 0.5) * 50; if (!libre(x, z, 2)) continue; const h = altura(x, z), w = 7 + R3() * 5, d = 6 + R3() * 4, al = 3 + Math.floor(R3() * 2) * 3, rot = Math.floor(R3() * 4) * Math.PI / 2 + (R3() - 0.5) * 0.2;
+        dummy.position.set(x, h, z); dummy.rotation.set(0, rot, 0); dummy.scale.set(w, al, d); dummy.updateMatrix(); cuerpo.setMatrixAt(n, dummy.matrix); cuerpo.setColorAt(n, new T.Color().setHSL(0.08 + R3() * 0.05, 0.25, 0.75 + R3() * 0.15));
+        dummy.position.set(x, h + al, z); dummy.scale.set(w * 0.98, 2.2, d * 0.98); dummy.updateMatrix(); techo.setMatrixAt(n, dummy.matrix); techo.setColorAt(n, new T.Color().setHSL(0.03, 0.55, 0.36 + R3() * 0.1)); n++; } });
+      cuerpo.count = techo.count = n; cuerpo.castShadow = techo.castShadow = true; cuerpo.receiveShadow = true; g.add(cuerpo, techo); }
+    const molinos = [[-150, -150], [-100, -190], [40, -200], [110, -170], [190, -90], [-230, -80]].map(([x, z], i) => { const a = new T.Group(), h = altura(x, z); a.position.set(x, h - 0.5, z); K.cil(1.0, 1.6, 52, K.mS(0xe9ecef, { roughness: 0.5 }), 0, 26, 0, a, 14); K.caja(5, 2.6, 2.6, K.mS(0xe9ecef), 0, 52, 1, a); const rotor = new T.Group(); rotor.position.set(0, 52, 2.6); a.add(rotor);
+      for (let k = 0; k < 3; k++) { const p = K.caja(1.6, 27, 0.35, K.mS(0xf2f4f6, { roughness: 0.4 }), 0, 13.5, 0, null); const hh = new T.Group(); hh.rotation.z = k * 2.094; hh.add(p); rotor.add(hh); } a.rotation.y = 0.6; g.add(a); return { rotor, fase: i }; });
+    // ---------- parcelas de las instalaciones: patio, vallado, aparcamiento y cinturón de árboles (no son islas) ----------
+    const sitios = []; const cemento = K.mS(0xbab4a8, { roughness: 0.9, map: OB.tex.hormigon(30) });
+    const sitio = (box) => { const x0 = box.min.x - 8, x1 = box.max.x + 8, z0 = box.min.z - 8, z1 = box.max.z + 8, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, L = x1 - x0, W = z1 - z0;
+      const patio = new T.Mesh(new T.PlaneGeometry(L, W).rotateX(-Math.PI / 2), cemento); patio.position.set(cx, 0.06, cz); patio.receiveShadow = true; g.add(patio);
+      const per = 2 * (L + W), np = Math.floor(per / 4), postes = new T.InstancedMesh(new T.BoxGeometry(0.12, 2.0, 0.12).translate(0, 1, 0), K.mS(0x6b7178, { metalness: 0.6, roughness: 0.4 }), np), malla = []; let k = 0;
+      const borde = (s2) => { if (s2 < L) return [x0 + s2, z0]; s2 -= L; if (s2 < W) return [x1, z0 + s2]; s2 -= W; if (s2 < L) return [x1 - s2, z1]; s2 -= L; return [x0, z1 - s2]; };
+      for (let i = 0; i < np; i++) { const [x, z] = borde(i * 4); dummy.position.set(x, 0, z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); postes.setMatrixAt(k++, dummy.matrix); } g.add(postes);
+      [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]].forEach(([a, b, c, d], i) => { if (i === 2) return; const m = new T.Mesh(new T.PlaneGeometry(Math.hypot(c - a, d - b), 1.8), K.mats().malla); m.position.set((a + c) / 2, 1.0, (b + d) / 2); m.rotation.y = -Math.atan2(d - b, c - a); g.add(m); });
+      const nA = Math.floor(per / 9), arb = new T.InstancedMesh(new T.IcosahedronGeometry(2.2, 1).translate(0, 4, 0), K.mS(0xffffff, { roughness: 0.9, flatShading: true }), nA); let n2 = 0;
+      for (let i = 0; i < nA; i++) { const s2 = i * 9 + 4, [x, z] = borde(s2); const ox = x === x0 ? -4 : x === x1 ? 4 : 0, oz = z === z0 ? -4 : z === z1 ? 4 : 0; if (Math.abs(oz) > 0 && z === z1 && Math.abs(x - cx) < 14) continue; dummy.position.set(x + ox, 0, z + oz); dummy.rotation.set(0, i, 0); const sc = 0.8 + R3() * 0.6; dummy.scale.set(sc, sc, sc); dummy.updateMatrix(); arb.setMatrixAt(n2, dummy.matrix); arb.setColorAt(n2++, new T.Color().setHSL(0.26 + R3() * 0.06, 0.4, 0.22 + R3() * 0.1)); }
+      arb.count = n2; arb.castShadow = true; g.add(arb);
+      const coches = new T.InstancedMesh(new T.BoxGeometry(4.2, 1.4, 1.9).translate(0, 0.7, 0), K.mS(0xffffff, { roughness: 0.35, metalness: 0.5 }), 14); for (let i = 0; i < 14; i++) { dummy.position.set(x0 + 6 + (i % 7) * 2.6, 0.06, z1 - 4 - Math.floor(i / 7) * 5.5); dummy.rotation.set(0, Math.PI / 2, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); coches.setMatrixAt(i, dummy.matrix); coches.setColorAt(i, new T.Color().setHSL(R3(), 0.3, 0.3 + R3() * 0.5)); } g.add(coches);
+      sitios.push(patio); };
     // aves: bandadas que planean sobre el barrio
     const NA = 60, ave = (() => { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, -0.5, 0, 0.9, -0.15, 0, 0, 0, 0, 0, -0.15, 0, 0, -0.5, 0, -0.9], 3)); geo.computeVertexNormals(); return geo; })();
     const aves = new T.InstancedMesh(ave, new T.MeshBasicMaterial({ color: 0x1b2026, side: T.DoubleSide }), NA); aves.frustumCulled = false; g.add(aves); const SA = new Float32Array(NA * 4); for (let i = 0; i < SA.length; i++) SA[i] = R();
@@ -78,8 +113,8 @@
       focos.material.color.setRGB(1, 0.85, 0.6).multiplyScalar(0.15 + noche * 3.2);
       for (let i = 0; i < NA; i++) { const o = i * 4, bandada = i % 3, cx = [-30, 40, 0][bandada], cz = [10, -20, 60][bandada], rr = 26 + SA[o] * 10, a = t * (0.18 + SA[o + 1] * 0.05) * (bandada === 1 ? -1 : 1) + SA[o + 2] * 0.9, y = 34 + SA[o + 3] * 8 + Math.sin(t * 0.4 + i) * 1.5;
         dummy.position.set(cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr); dummy.rotation.set(0, -a + (bandada === 1 ? Math.PI : 0), Math.sin(t * 6 + i) * 0.5); dummy.scale.setScalar(1.6); dummy.updateMatrix(); aves.setMatrixAt(i, dummy.matrix); }
-      aves.instanceMatrix.needsUpdate = true;
+      aves.instanceMatrix.needsUpdate = true; molinos.forEach(m => { m.rotor.rotation.z = t * 0.8 + m.fase; });
     }
-    return { g, pintar };
+    return { g, pintar, sitio, altura };
   };
 })(window);
