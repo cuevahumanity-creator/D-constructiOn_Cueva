@@ -14,11 +14,12 @@
     silla: { n: 'sillas monobloque', g: 2500, ev: 'PP, 2,3–2,7 kg ◇' },
     botella: { n: 'botellas de PET de 1,5 L', g: 25, ev: 'PET, 25–35 g ◇' },
     pajita: { n: 'pajitas', g: 0.5, ev: 'PP, 0,4–0,5 g ◇' },
+    vaso: { n: 'vasos desechables de 400 ml', g: 9, ev: 'PP/PS, 7–12 g ◇' },
     brik: { n: 'briks de 1 L', g: 28, ev: 'cartón-PE-aluminio, 28 g ◇' },
     bolsa: { n: 'bolsas de plástico', g: 6, ev: 'PE, 5–8 g ◇' },
     caja: { n: 'cajas de fruta', g: 1500, ev: 'PP/HDPE, 1,5 kg ◇' }
   };
-  OB.DENSIDAD = { botella: 28, pajita: 60, bala: 400, silla: 42, escama: 330 }; // aparente: botellas sueltas, pajitas sueltas, bala prensada, sillas apiladas, escama ◇
+  OB.DENSIDAD = { botella: 28, pajita: 60, vaso: 22, bala: 400, silla: 42, escama: 330 }; // aparente: botellas sueltas, pajitas sueltas, vasos sueltos (en parte encajados), bala prensada, sillas apiladas, escama ◇
 
   // ---------- fusión con color por vértice ----------
   function pieza(geo, color, m) { const g = geo.index ? geo.toNonIndexed() : geo.clone(); if (m) g.applyMatrix4(m); if (!g.attributes.uv) g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
@@ -47,6 +48,12 @@
     return (cache.botella = fundir(P));
   };
   OB.pajita = function () { if (cache.pajita) return cache.pajita; const g = pieza(new T.CylinderGeometry(0.003, 0.003, 0.21, 6, 1, true), '#fff', mx(0, 0.003, 0, 0, 0, Math.PI / 2)); return (cache.pajita = fundir([g])); };
+  // vaso desechable de 400 ml (Ø 90/60 × 110 mm): pared fina con borde enrollado, fondo y cara interior (sin doble cara)
+  OB.vaso = function () {
+    if (cache.vaso) return cache.vaso;
+    const perfil = [[0, 0], [0.03, 0], [0.032, 0.002], [0.045, 0.106], [0.0475, 0.109], [0.0462, 0.1115], [0.0438, 0.1085], [0.0425, 0.106], [0.0298, 0.0065], [0, 0.0065]].map(([x, y]) => new T.Vector2(x, y));
+    return (cache.vaso = fundir([pieza(new T.LatheGeometry(perfil, 9), '#ffffff')]));
+  };
   OB.brik = function () {
     if (cache.brik) return cache.brik;
     const cuerpo = pieza(new T.BoxGeometry(0.07, 0.19, 0.07), '#fff', mx(0, 0.095, 0)), sh = new T.Shape(); sh.moveTo(-0.035, 0); sh.lineTo(0.035, 0); sh.lineTo(0, 0.025); sh.closePath();
@@ -119,6 +126,7 @@
       pp: S({ roughness: 0.42 }),
       pet: P({ roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.78, envMapIntensity: 1.6, depthWrite: true }),
       pajita: S({ roughness: 0.35, map: OB.tex.rayas() }),
+      vaso: P({ roughness: 0.32, clearcoat: 0.4, clearcoatRoughness: 0.3 }),
       brik: S({ roughness: 0.55, map: OB.tex.brik() }),
       bolsa: P({ roughness: 0.55, sheen: 0.6, side: T.DoubleSide, transparent: true, opacity: 0.88 }),
       bala: S({ roughness: 0.75, map: OB.tex.bala() }),
@@ -128,7 +136,7 @@
     });
     return OB.mat;
   };
-  OB.PALETA = { silla: ['#f4f4f1', '#f4f4f1', '#2e7d32', '#37474f', '#c62828', '#e9e2cc'], botella: ['#e3f3ff', '#d2f0e0', '#cfe2ff', '#e9f6ff'], pajita: ['#ffffff', '#ffd2d2', '#d8f0d8', '#d2e4ff', '#fff2b8'],
+  OB.PALETA = { silla: ['#f4f4f1', '#f4f4f1', '#2e7d32', '#37474f', '#c62828', '#e9e2cc'], botella: ['#e3f3ff', '#d2f0e0', '#cfe2ff', '#e9f6ff'], pajita: ['#ffffff', '#ffd2d2', '#d8f0d8', '#d2e4ff', '#fff2b8'], vaso: ['#f6f6f2', '#ffffff', '#f4f4f1', '#d64541', '#2f6db3', '#f2c14e', '#e9e2cc', '#3aa6a0', '#ffffff'],
     brik: ['#1d70b8', '#e76f51', '#2a9d8f', '#f2a541', '#7b2d8e'], bolsa: ['#f2f0ff', '#e8e4f4', '#d7ecd9', '#f7e1e1', '#e1e9f7'], caja: ['#2a6f4a', '#c0392b', '#2f5f9e', '#e0a12b', '#4a4f55'],
     bala: ['#ffffff', '#e8ecf0', '#f2e9df', '#dfe8f2'], escama: ['#56DCE6', '#E8894A', '#f4f4f1', '#2e7d32', '#1d70b8', '#d64541', '#f2c14e', '#3aa6a0', '#e9e2cc'],
     rcd: ['#a39d94', '#bdb5a8', '#8f8a82', '#c8bfb1', '#9a6a52', '#b1aca2'] };

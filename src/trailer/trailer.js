@@ -12,8 +12,8 @@
 
   // ---------- capítulos ----------
   const CAP = [
-    { id: 'apertura', t: 'Hiperconsumo', d: 40 }, { id: 'escala', t: 'La casa en residuo', d: 28 }, { id: 'transformacion', t: 'De cosas a casa', d: 18 },
-    { id: 'cgm', t: 'Centro de gestión', d: 52 }, { id: 'tablero', t: 'PLASTICPeople', d: 24 }, { id: 'plaex', t: 'PLAEX', d: 26 }, { id: 'islab', t: 'i-Slab · iPath', d: 24 },
+    { id: 'apertura', t: 'Hiperconsumo', d: 44 }, { id: 'escala', t: 'La casa en residuo', d: 28 }, { id: 'transformacion', t: 'De cosas a casa', d: 18 },
+    { id: 'cgm', t: 'Centro de gestión', d: 62 }, { id: 'tablero', t: 'PLASTICPeople', d: 24 }, { id: 'plaex', t: 'PLAEX', d: 26 }, { id: 'islab', t: 'i-Slab · iPath', d: 24 },
     { id: 'sistema', t: 'Sistema', d: 14 }, { id: 'obra', t: 'Automontaje 24/7', d: 36 }, { id: 'banco', t: 'Banco de materiales', d: 24 }, { id: 'metamorfosis', t: 'Mismas piezas', d: 30 }, { id: 'territorio', t: 'Territorio circular', d: 30 }, { id: 'cierre', t: 'Cierre', d: 12 }];
   const ACTOS = { apertura: 'I · El residuo', escala: 'I · El residuo', transformacion: 'I · El residuo', cgm: 'II · La industria', tablero: 'II · La industria', plaex: 'II · La industria', islab: 'II · La industria',
     sistema: 'III · La casa', obra: 'III · La casa', banco: 'IV · El ciclo', metamorfosis: 'IV · El ciclo', territorio: 'IV · El ciclo', cierre: 'IV · El ciclo' };
@@ -76,6 +76,7 @@
       const r0 = p.rot || 0, c = Math.cos(r0), s = Math.sin(r0); P.tx[i * 3] = p.x + lx * c + lz * s; P.tx[i * 3 + 1] = p.y + ly; P.tx[i * 3 + 2] = p.z - lx * s + lz * c; } });
   }
   function particulas(fase, u, Tg) { // fase: 'apertura' | 'materia'
+    if (fase === 'apertura' && !PART[0].st) { const Mm = CONS.monton, Rr = FX.rng(4242); PART.forEach(P => { P.st = new Float32Array(NP * 3); for (let i = 0; i < NP; i++) { const q = Mm.forma.muestra(Rr); P.st.set(q, i * 3); } }); } // salida: la superficie del montón enterrado
     PART.forEach(P => {
       const { im, s, tx, ti } = P; im.visible = true;
       for (let i = 0; i < NP; i++) { const o = i * 10;
@@ -85,7 +86,11 @@
         const cx = (ti - 1) * 6.5, hh = 2.4 * (1 - Math.sqrt(s[o + 7])), rr = (1 - hh / 2.4) * 2.1 * Math.sqrt(s[o + 8]) + 0.05, a2 = s[o + 9] * 6.283;
         const px = cx + Math.cos(a2) * rr, py = hh * 0.92 + 0.02, pz = Math.sin(a2) * rr;
         let k, kp;
-        if (fase === 'apertura') { k = sm((u - 0.5 - s[o + 9] * 0.16) / 0.26); x = lerp(x, tx[i * 3], k); yy = lerp(yy, tx[i * 3 + 1], k); z = lerp(z, tx[i * 3 + 2], k); }
+        if (fase === 'apertura') { // CC 4.0 · u = avance del estallido (0..1): salen de la superficie del montón, vuelo balístico, remolino y casa
+          const e0 = 0.1 + s[o + 9] * 0.2, tau = Math.max(0, u - e0) * 8.8, sx = P.st[i * 3], sy = P.st[i * 3 + 1], sz = P.st[i * 3 + 2], dl = Math.hypot(sx, sz) || 1, vh = 2.5 + s[o + 4] * 5, vy = 9 + s[o + 5] * 7;
+          const bx = sx + sx / dl * vh * tau, by = Math.max(0.3, sy + vy * tau - 4.9 * tau * tau), bz = sz + sz / dl * vh * tau, kv = sm((u - e0 - 0.05) / 0.2);
+          x = lerp(bx, x, kv); yy = lerp(by, yy, kv); z = lerp(bz, z, kv); k = sm((u - 0.6 - s[o + 9] * 0.14) / 0.26); x = lerp(x, tx[i * 3], k); yy = lerp(yy, tx[i * 3 + 1], k); z = lerp(z, tx[i * 3 + 2], k);
+          if (u < e0) { dummy.position.set(sx, sy, sz); dummy.scale.setScalar(0.0001); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); continue; } }
         else { kp = sm((u - s[o + 9] * 0.14) / 0.3); const hx = tx[i * 3], hy = tx[i * 3 + 1], hz = tx[i * 3 + 2], arc = Math.sin(kp * Math.PI) * (2 + s[o + 4] * 3);
           x = lerp(hx, px, kp); yy = lerp(hy, py, kp) + arc; z = lerp(hz, pz, kp); k = 1 - kp; }
         dummy.position.set(x, yy, z); const spin = (1 - (k || 0)) * (Tg * (0.6 + s[o + 2]) + s[o + 3] * 9);
@@ -206,12 +211,16 @@
   }
 
   // ---------- obra robotizada (capítulo 6) ----------
+  // CC 4.0 · sin pórtico: tres R-COL en el anillo iPath (fachada de planta baja), dos R-GRU (minigrúas araña de orugas, una por
+  // costado largo) para lo interior, la planta alta y la piel, la grúa móvil para placas i-Slab y la cuadrilla en turno.
+  // Sin colisiones por construcción: la pluma se eleva lo justo para no tocar nada de lo ya colocado (segmento contra cajas), la
+  // carga viaja por encima de la casa y solo baja a plomo donde la vertical está libre; la grúa móvil y las R-GRU no se cruzan
+  // (las R-GRU se pliegan mientras la grúa trae una placa; cada R-GRU trabaja su mitad de la casa).
   let OBRA = null;
   function prepararObra() {
     const D = DATA['nanca-natura'], c = D.casa, b = D.box, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, hx = (b.max.x - b.min.x) / 2 + 2.2, hz = (b.max.z - b.min.z) / 2 + 2.2;
     const robots = [0, 1, 2].map(i => { const r = V.robotRCOL(i === 1 ? 0x2f7f8c : 0x1f3a6b); escena.add(r); r.visible = false; return r; });
-    const rgru = V.robotRGRU(); escena.add(rgru); rgru.visible = false;
-    const grua = TR.kit.gruaMovil(); escena.add(grua); grua.visible = false; grua.position.set(cx + hx + 6.4, 0, cz); grua.rotation.y = Math.PI / 2;
+    const grua = TR.kit.gruaMovil(); escena.add(grua); grua.visible = false; grua.position.set(cx + hx + 6.6, 0, cz - 2.5); grua.rotation.y = Math.PI / 2;
     // anillo iPath adaptado a la planta baja (CC.ipath.anilloPB): pista de los robots durante el montaje, a 0,75 m de la fachada
     const yA = yTer(D), AN = CC.ipath.anilloPB(c.piezas), An = AN.piezas.map(q => Object.assign({}, q)), CEL = AN.celdas, nCel = CEL.length, HU = AN.huella;
     An.forEach(p => p.ang = Math.atan2(p.z - cz, p.x - cx)); An.sort((p, q) => p.ang - q.ang);
@@ -222,24 +231,41 @@
       anL.instanceMatrix.needsUpdate = anB.instanceMatrix.needsUpdate = true; }, actual(k) { const n = An.length, i = Math.min(n - 1, Math.floor(k * n)); return { p: An[i], fr: k * n - i }; } };
     const ops = [0, 1].map(i => { const o = V.operario(i ? 0xF59E0B : 0x56dce6); escena.add(o); o.visible = false; return o; });
     const balizas = robots.map(r => { const l = new T.PointLight(0x56dce6, 0, 6, 2); r.add(l); l.position.set(0, 1.2, 0); return l; });
-    // reparto sin colisiones: cada pieza de robot va a la celda del anillo más cercana. Si queda al alcance desde fuera (fachada),
-    // la pone el R-COL dueño de ese tramo del anillo (tres tramos contiguos: ningún robot cruza la casa); si es interior, la pone
-    // desde arriba el pórtico robótico (viga sobre la casa, mástil vertical). La piel y las carpinterías de fachada, también el pórtico,
-    // bajando 0,9 m por fuera del plano del muro; lo interior que no es de bloque, la cuadrilla en turno.
+    // reparto: cada pieza de bloque va a la celda del anillo más cercana; si queda al alcance desde fuera (fachada de planta baja) la pone
+    // el R-COL dueño de ese tramo del anillo (tres tramos contiguos: ningún robot cruza la casa); lo demás (interior, planta alta y
+    // piel) va a la R-GRU de su mitad si la vertical está libre cuando le toca; si no (aleros, albardillas encima), la cuadrilla.
     const ord = c.piezas.filter(p => !p.oculto && D.cal[p.n] != null).map(p => ({ t: D.cal[p.n], p })).sort((a, b) => a.t - b.t);
     const cerca = (p) => { let bi = 0, bd = 1e9; for (let i = 0; i < nCel; i++) { const d = Math.hypot(CEL[i].x - p.x, CEL[i].z - p.z); if (d < bd) { bd = d; bi = i; } } return { i: bi, d: bd }; };
-    const porRobot = [[], [], []], porPortico = [], porMan = [];
-    ord.forEach(o => { if (['A1', 'C1', 'A2', 'C2', 'DIN', 'J-01', 'R-01', 'S-01'].includes(o.p.tipo)) { const nc = cerca(o.p); if (nc.d <= 2.0 && o.p.y < 2.6) porRobot[Math.min(2, Math.floor(nc.i / nCel * 3))].push(Object.assign(o, { ci: nc.i })); else porPortico.push(o); } });
-    ord.forEach(o => { if (o.p.fam === 'pboard' || o.p.fam === 'exterior' || ['VEN', 'PUE', 'RAS'].includes(o.p.tipo)) { const nc = cerca(o.p); if (nc.d <= 2.6) { porMan.push(Object.assign({}, o, { ci: nc.i })); porPortico.push(Object.assign({}, o, { fuera: CEL[nc.i] })); } } }); porPortico.sort((a, b) => a.t - b.t); // la piel de fachada la pone el pórtico por fuera; porMan solo guía a la cuadrilla
-    // el pórtico solo baja donde la vertical está libre cuando le toca la pieza (aleros, albardillas o forjados ya puestos encima: cuadrilla)
-    const xzPort = (q) => q.fuera ? (() => { const dx = q.fuera.x - q.p.x, dz = q.fuera.z - q.p.z, d = Math.hypot(dx, dz) || 1; return [q.p.x + dx / d * 0.9, q.p.z + dz / d * 0.9]; })() : [q.p.x, q.p.z];
-    const cajasT = c.piezas.filter(q => !q.oculto && q.sx && D.cal[q.n] != null).map(q => ({ k: CC.casa.caja(q), t: D.cal[q.n] }));
-    const libre = porPortico.filter(o => { const [x, z] = xzPort(o), yTop = o.p.y + o.p.sy / 2; for (const q of cajasT) { if (q.t >= o.t) continue; const k = q.k; if (x > k[0] - 0.12 && x < k[3] + 0.12 && z > k[2] - 0.12 && z < k[5] + 0.12 && k[4] > yTop + 0.05) return false; } return true; });
-    porPortico.length = 0; libre.forEach(o => porPortico.push(o));
+    const porRobot = [[], [], []], porRGRU = [], porMan = [];
+    const candR = [];
+    ord.forEach(o => { if (['A1', 'C1', 'A2', 'C2', 'DIN', 'J-01', 'R-01', 'S-01'].includes(o.p.tipo)) { const nc = cerca(o.p); if (nc.d <= 2.0 && o.p.y < 2.6) candR.push(Object.assign(o, { ci: nc.i })); else porRGRU.push(o); } });
+    ord.forEach(o => { if (o.p.fam === 'pboard' || o.p.fam === 'exterior' || ['VEN', 'PUE', 'RAS'].includes(o.p.tipo)) { const nc = cerca(o.p); if (nc.d <= 2.6) { porMan.push(Object.assign({}, o, { ci: nc.i })); porRGRU.push(Object.assign({}, o)); } } }); porRGRU.sort((a, b) => a.t - b.t);
+    // cajas de lo colocado, ordenadas por tiempo, con la cota máxima acumulada (techo de lo construido en cada instante)
+    const cajasT = c.piezas.filter(q => !q.oculto && q.sx && D.cal[q.n] != null).map(q => ({ k: CC.casa.caja(q), t: D.cal[q.n] })).sort((a, b) => a.t - b.t);
+    const techoAc = new Float32Array(cajasT.length); cajasT.forEach((q, i) => { techoAc[i] = Math.max(i ? techoAc[i - 1] : -1, q.k[4]); });
+    const techo = (tL) => { const i = buscar(cajasT, tL); return i ? techoAc[i - 1] : yA; };
+    // el R-COL solo pone lo que alcanza sin atravesar nada: entrada horizontal desde su celda a 0,6 m sobre la pieza y bajada corta
+    // (comprobado contra lo colocado antes); si no, a la R-GRU (vertical) o a la cuadrilla
+    const segCaja = (A, B, k, m) => { let t0 = 0, t1 = 1; for (let i = 0; i < 3; i++) { const a = A.getComponent(i), d = B.getComponent(i) - a, lo = k[i] - m, hi = k[i + 3] + m;
+      if (Math.abs(d) < 1e-9) { if (a < lo || a > hi) return false; } else { let u0 = (lo - a) / d, u1 = (hi - a) / d; if (u0 > u1) { const w = u0; u0 = u1; u1 = w; } t0 = Math.max(t0, u0); t1 = Math.min(t1, u1); if (t0 > t1) return false; } } return true; };
+    const segLibre = (A, B, tL, m = 0.25) => { for (const q of cajasT) { if (q.t > tL) break; if (segCaja(A, B, q.k, m)) return false; } return true; };
+    const vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3();
+    candR.forEach(o => { const cel = CEL[o.ci], p = o.p, tL = o.t - 1e-3; vA.set(cel.x, p.y + 0.6, cel.z); vB.set(p.x, p.y + 0.6, p.z); vC.set(p.x, p.y + 0.2, p.z);
+      if (segLibre(vA, vB, tL, 0.1) && segLibre(vB, vC, tL, 0.05)) porRobot[Math.min(2, Math.floor(o.ci / nCel * 3))].push(o); else porRGRU.push(o); });
+    porRGRU.sort((a, b) => a.t - b.t);
+    // a plomo: toda la huella de la pieza (no solo su centro) tiene que estar libre por encima cuando le toca
+    const libre = porRGRU.filter(o => { const kp = CC.casa.caja(o.p), yTop = kp[4]; for (const q of cajasT) { if (q.t >= o.t) break; const k = q.k; if (kp[0] - 0.08 < k[3] && kp[3] + 0.08 > k[0] && kp[2] - 0.08 < k[5] && kp[5] + 0.08 > k[2] && k[1] > yTop - 0.02) return false; } return true; });
     const porGrua = ord.filter(o => (o.p.fam === 'islab' && o.p.placa) || o.p.fase === 3.5 || o.p.fase === 7 || o.p.tipo === 'J-cub' || o.p.portico);
-    const rx0 = Math.min(b.min.x, HU.x0 - 2.25) - 1.2, rx1 = Math.max(b.max.x, HU.x1 + 2.25) + 1.2, rz0 = Math.min(b.min.z, HU.z0 - 2.25) - 1.6, rz1 = Math.max(b.max.z, HU.z1 + 2.25) + 1.6;
-    const portico = TR.kit.portico(escena, rx0, rx1, rz0, rz1, b.max.y + 1.8); portico.visible = false;
-    OBRA = { D, cx, cz, hx, hz, robots, rgru, grua, ops, balizas, ord, porRobot, porGrua, porMan, porPortico, portico, anillo, CEL, nCel, rx0, rx1, xzPort };
+    const rx0 = Math.min(b.min.x, HU.x0 - 2.25) - 1.2, rx1 = Math.max(b.max.x, HU.x1 + 2.25) + 1.2;
+    // R-GRU: dos minigrúas araña fuera del anillo, una por costado largo, cada una con su palé de piezas al lado
+    const gru = [[rx0 - 2.0, cz - 3.0, -1], [rx1 + 2.0, cz + 5.0, 1]].map(([x, z, lado], i) => { const G = TR.kit.rgru(escena, i ? 0xf2b705 : 0xe8a400); escena.add(G); G.position.set(x, yA, z); G.rotation.y = lado > 0 ? -Math.PI / 2 : Math.PI / 2; G.mostrar(false);
+      const pal = new T.Group(); pal.position.set(x, yA, z + (lado > 0 ? 2.6 : -2.6)); escena.add(pal); pal.add(new T.Mesh(new T.BoxGeometry(1.2, 0.14, 1.0), mStd(0xa57a4e, { roughness: 0.9 }))); pal.children[0].position.y = 0.07;
+      const pk = new T.Mesh(new T.BoxGeometry(1.1, 0.62, 0.9), mStd(0xa7acb5, { roughness: 0.88, map: OB.tex.hormigon(2) })); pk.position.y = 0.45; pk.castShadow = true; pal.add(pk); pal.visible = false;
+      return { G, pal, lado, lista: libre.filter(o => lado < 0 ? o.p.x < cx : o.p.x >= cx), pick: new T.Vector3(x, yA + 0.95, pal.position.z) }; });
+    const pilaPlacas = new T.Group(); pilaPlacas.position.set(grua.position.x, yA, grua.position.z - 6.2); escena.add(pilaPlacas); pilaPlacas.visible = false;
+    for (let i = 0; i < 4; i++) { const m = new T.Mesh(new T.BoxGeometry(3.0, 0.2, 3.0), MATS.islab); m.position.set(0, 0.2 + i * 0.24, 0); m.castShadow = m.receiveShadow = true; pilaPlacas.add(m); } [-1.1, 0, 1.1].forEach(x => { const t2 = new T.Mesh(new T.BoxGeometry(0.12, 0.1, 3.1), mStd(0xa57a4e, { roughness: 0.9 })); t2.position.set(x, 0.05, 0); pilaPlacas.add(t2); });
+    gru.forEach(R2 => { R2.piv = new T.Vector3(R2.G.position.x, R2.G.position.y + 1.42, R2.G.position.z); });
+    OBRA = { D, cx, cz, hx, hz, robots, grua, gru, ops, balizas, ord, porRobot, porGrua, porMan, porRGRU: libre, anillo, CEL, nCel, rx0, rx1, cajasT, techo, segCaja, segLibre, pilaPlacas, cache: new Map() };
   }
   const vObj = new T.Vector3();
   // casa construida hasta tO: lo colocado se ve; las últimas piezas bajan (o, al desmontar, suben) a su sitio
@@ -254,6 +280,16 @@
   function buscar(lista, t) { let lo = 0, hi = lista.length; while (lo < hi) { const m = (lo + hi) >> 1; if (lista[m].t <= t) lo = m + 1; else hi = m; } return lo; }
   function perimetro(O, ang) { const c = Math.cos(ang), s = Math.sin(ang), k = 1 / Math.max(Math.abs(c) / O.hx, Math.abs(s) / O.hz); return [O.cx + c * k, O.cz + s * k]; }
   let infoObra = { t: 0, n: 0, tarea: '' }, hudPrev = '';
+  // ciclo de trabajo de una grúa (R-GRU o grúa móvil) con fracción w: coge en su palé, sube por encima de lo construido, gira y
+  // extiende la pluma hasta la vertical de la pieza, baja a plomo, suelta (la pieza aparece en la casa), sube y vuelve
+  function faseGrua(w, yPick, yV, yPon) { // → f (avance del giro hacia la pieza), cota del gancho, ¿lleva carga?
+    if (w < 0.08) return [0, lerp(yV, yPick, sm(w / 0.08)), false]; if (w < 0.12) return [0, yPick, w > 0.1];
+    if (w < 0.24) return [0, lerp(yPick, yV, sm((w - 0.12) / 0.12)), true]; if (w < 0.5) return [sm((w - 0.24) / 0.26), yV, true];
+    if (w < 0.68) return [1, lerp(yV, yPon, sm((w - 0.5) / 0.18)), true]; if (w < 0.8) return [1, lerp(yPon, yV, sm((w - 0.68) / 0.12)), false];
+    return [1 - sm((w - 0.8) / 0.2), yV, false]; }
+  // tiempo de obra → w con la suelta (rel) en el instante exacto de la pieza
+  const matPieza = (p) => p.fam === 'plaex' ? MATS.plaex : p.fam === 'islab' ? MATS.islab : p.fam === 'pala' ? MATS.pala : null; // material de la pieza colgada
+  const alabeo = (t, tA, tR, tB, rel) => t <= tR ? rel * cl((t - tA) / Math.max(1e-6, tR - tA)) : rel + (1 - rel) * cl((t - tR) / Math.max(1e-6, tB - tR));
   function escenaObra(u, Tg, tFijo) {
     const O = OBRA, D = O.D; D.raiz.visible = true; D.raiz.position.set(0, 0, 0); D.ctx.setTiempo(0);
     const tO = tFijo != null ? tFijo : D.tmax * ease(rango(u, 0.1, 0.92)) + (u > 0.92 ? D.tmax * 0.02 : 0);
@@ -261,36 +297,66 @@
     const kA = tFijo != null ? 1 : u < 0.094 ? rango(u, 0.004, 0.09) : u < 0.94 ? 1 : 1 - rango(u, 0.94, 0.995); O.anillo.pintar(kA); O.anillo.anL.visible = O.anillo.anB.visible = kA > 0.001;
     const yRob = O.anillo.yA + 0.1, enAnillo = tFijo == null && (u < 0.094 || u > 0.94);
     construir(D, tO);
-    // robots de muro: cada uno en su tramo del anillo, en la celda más cercana a su pieza; brazo desde fuera, por encima de la hilada
+    // reloj de ciclos legible (CC 4.0): en la obra corre con u; en el desmontaje del banco, con la fracción de tiempo de obra (hacia atrás)
+    const modo = tFijo != null ? 'b' : 'o', sNow = tFijo != null ? tFijo / D.tmax : u, s0 = tFijo != null ? 0 : 0.1, tDe = tFijo != null ? (x) => D.tmax * cl(x) : (x) => D.tmax * ease(rango(x, 0.1, 0.92));
+    const per = (seg) => seg / (tFijo != null ? 15 : 36), dsR = per(1.1), dsG = per(1.9), dsM = per(2.6);
+    const tarea = (id, lista, c, ds, rel) => { const key = modo + id + '|' + c; let r = O.cache.get(key); if (r !== undefined) return r;
+      const tA = tDe(s0 + c * ds), tB = tDe(s0 + (c + 1) * ds), tN = lerp(tA, tB, rel); let best = null, bd = 1e18;
+      if (c >= 0 && tB > tA) for (let i = buscar(lista, tA); i < lista.length && lista[i].t <= tB; i++) { const d = Math.abs(lista[i].t - tN); if (d < bd) { bd = d; best = lista[i]; } }
+      r = best ? { o: best, tA, tB } : null; O.cache.set(key, r); return r; };
     const celda = (fi) => { const i0 = Math.max(0, Math.min(O.nCel - 1, Math.floor(fi))), i1 = Math.min(O.nCel - 1, i0 + 1), f = cl(fi - i0); return [lerp(O.CEL[i0].x, O.CEL[i1].x, f), lerp(O.CEL[i0].z, O.CEL[i1].z, f)]; };
-    O.robots.forEach((r, k) => { r.visible = true; const L = O.porRobot[k]; const i = buscar(L, tO), a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i)];
-      if (!a) { const [x, z] = celda((k + 0.5) / 3 * O.nCel); r.position.set(x, yRob, z); return; }
-      const w = b && b !== a ? cl((tO - a.t) / Math.max(1, b.t - a.t)) : 1, bb = b || a, px = lerp(a.p.x, bb.p.x, w), py = lerp(a.p.y, bb.p.y, w) + Math.sin(w * Math.PI) * 0.45, pz = lerp(a.p.z, bb.p.z, w);
-      const [x, z] = celda(lerp(a.ci, bb.ci, sm(w))); r.position.set(x, yRob, z); r.rotation.y = -Math.atan2(pz - z, px - x); r.updateMatrixWorld(true);
-      // espera larga o tanda acabada: brazo plegado junto a la base (no se queda dentro de lo que se coloca después)
-      const vent = Math.max(1800, D.tmax / 220), espera = !b || b === a ? 1 : (bb.t - a.t) > 3 * vent ? sm(cl(Math.min(tO - a.t, bb.t - tO) / vent)) : 0, fx = x + (px - x) * 0.35, fz = z + (pz - z) * 0.35;
-      vObj.set(lerp(px, fx, espera), lerp(py + 0.25, yRob + 1.05, espera), lerp(pz, fz, espera)); V.poseRCOL(r, vObj, w < 0.6 && espera < 0.5); O.balizas[k].intensity = noche > 0.3 ? 2.2 : 0; });
-    // pórtico robótico: piezas interiores desde arriba (sube el mástil para viajar y baja en vertical a la pieza)
-    { const P = O.porPortico, ip = buscar(P, tO), a = P[Math.max(0, ip - 1)], b = P[Math.min(P.length - 1, ip)], vis = tFijo != null || (u > 0.094 && u < 0.94); O.portico.visible = vis && P.length > 0;
-      if (O.portico.visible && a) { const w = b && b !== a ? cl((tO - a.t) / Math.max(1, b.t - a.t)) : 1, bb = b || a, ya = a.p.y + a.p.sy / 2 + 0.35, yb = bb.p.y + bb.p.sy / 2 + 0.35, viaje = sm(cl(Math.min(w, 1 - w) * 5));
-        const xy = O.xzPort, A2 = xy(a), B2 = xy(bb), fin = !b || b === a || tO > bb.t + 2 * Math.max(1800, D.tmax / 220);
-        const sube = w < 0.25 ? sm(w / 0.25) : w > 0.75 ? sm((1 - w) / 0.25) : 1, kxz = sm(rango(w, 0.25, 0.75)), yv = O.portico.H - 1.2; /* sube, se traslada arriba y baja: nunca en diagonal */
-        O.portico.pose(lerp(A2[0], B2[0], kxz), lerp(A2[1], B2[1], kxz), fin ? yv : lerp(w < 0.5 ? ya : yb, yv, sube), !fin && w > 0.75); } }
-    // grúa: placas y forjados
-    const G = O.porGrua, ig = buscar(G, tO), ga = G[Math.max(0, ig - 1)], gb = G[Math.min(G.length - 1, ig)];
-    O.grua.visible = enAnillo || !G.length || tO < G[G.length - 1].t + 3 * 3600;
+    const robotsVis = tFijo != null || (u > 0.094 && u < 0.94);
+    // R-COL: un bloque por ciclo; entre bloques el brazo se pliega junto a la base mientras rueda por el anillo, y vuelve a extenderse
+    // sobre la hilada (nunca barre en recto por encima del muro)
+    O.robots.forEach((r, k) => { r.visible = true; const L = O.porRobot[k], c = Math.floor((sNow - s0) / dsR), cur = tarea('r' + k, L, c, dsR, 0.75), antes = tarea('r' + k, L, c - 1, dsR, 0.75);
+      let prev = antes ? antes.o : null; if (!prev) { const i = buscar(L, tDe(s0 + c * dsR)); prev = i ? L[i - 1] : null; }
+      if (!prev && !cur) { const [x, z] = celda((k + 0.5) / 3 * O.nCel); r.position.set(x, yRob, z); r.updateMatrixWorld(true); V.poseRCOL(r, vObj.set(x + 0.6, yRob + 1.05, z), false); O.balizas[k].intensity = 0; return; }
+      const a = prev || cur.o, b = cur ? cur.o : a, w = cur ? alabeo(tO, cur.tA, cur.o.t, cur.tB, 0.75) : 1, kb = sm(rango(w, 0.15, 0.55));
+      const [x, z] = celda(lerp(a.ci, b.ci, kb)), fx = lerp(a.p.x, b.p.x, kb), fz = lerp(a.p.z, b.p.z, kb); r.position.set(x, yRob, z); r.rotation.y = -Math.atan2(fz - z, fx - x); r.updateMatrixWorld(true);
+      // trayectoria comprobada al repartir: sube junto a la base, entra en horizontal a 0,6 m sobre la pieza y baja corto; al salir, al revés
+      const dF = Math.hypot(fx - x, fz - z) || 1, plg = [x + (fx - x) / dF * 0.55, yRob + 1.05, z + (fz - z) / dF * 0.55], R1 = [plg[0], b.p.y + 0.6, plg[2]], B1 = [b.p.x, b.p.y + 0.6, b.p.z], B2 = [b.p.x, b.p.y + 0.25, b.p.z];
+      const L3 = (A, B, k2) => vObj.set(lerp(A[0], B[0], k2), lerp(A[1], B[1], k2), lerp(A[2], B[2], k2));
+      // plegado mientras rueda; sobre la pieza solo mientras la pone (lo colocado después por otros nunca queda en su camino)
+      if (!cur || w < 0.55 || w >= 0.95) L3(plg, plg, 0); else if (w < 0.62) L3(plg, R1, sm((w - 0.55) / 0.07)); else if (w < 0.7) L3(R1, B1, sm((w - 0.62) / 0.08)); else if (w < 0.75) L3(B1, B2, sm((w - 0.7) / 0.05));
+      else if (w < 0.8) L3(B2, B1, sm((w - 0.75) / 0.05)); else if (w < 0.88) L3(B1, R1, sm((w - 0.8) / 0.08)); else L3(R1, plg, sm((w - 0.88) / 0.07));
+      V.poseRCOL(r, vObj, !!cur && w > 0.5 && w < 0.75); O.balizas[k].intensity = noche > 0.3 ? 2.2 : 0; });
+    // grúa móvil (placas i-Slab y forjados): ¿trabaja en el ciclo? geometría con holgura sobre lo colocado
+    const geoGrua = (q, piv, pick, LMAX, cargaBajo, idx) => { if (q.geo !== undefined) return q.geo; const p = q.o.p, tL = q.tB, top = O.techo(tL), yV = Math.max(top + 1.0, p.y + p.sy / 2 + 0.6) + cargaBajo + p.sy;
+      const aP = Math.atan2(pick.z - piv.z, pick.x - piv.x), rP = Math.hypot(pick.x - piv.x, pick.z - piv.z), aT = Math.atan2(p.z - piv.z, p.x - piv.x), rT = Math.hypot(p.x - piv.x, p.z - piv.z); let da = aT - aP; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      const tipAt = (f, H, out = new T.Vector3()) => out.set(piv.x + Math.cos(aP + da * f) * lerp(rP, rT, f), H, piv.z + Math.sin(aP + da * f) * lerp(rP, rT, f));
+      let H = yV + 1.5, ok = false; const Hmax = piv.y + LMAX * 0.97;
+      for (; H <= Hmax; H += 0.5) { let bien = Math.hypot(rT, H - piv.y) <= LMAX && Math.hypot(rP, H - piv.y) <= LMAX; for (let j = 0; j <= 10 && bien; j++) bien = O.segLibre(piv, tipAt(j / 10, H), tL, 0.3); if (bien) { ok = true; break; } }
+      q.geo = ok ? { H, yV, tipAt, yPon: p.y + p.sy / 2 + cargaBajo, yPick: pick.y + cargaBajo + p.sy } : null; return q.geo; };
+    const G = O.porGrua, cM = Math.floor((sNow - s0) / dsM), gTorre = new T.Vector3(); O.grua.userData.partes.torre.getWorldPosition(gTorre); gTorre.y += 1.6;
+    const pickM = O.grua.userData.pick || (O.grua.userData.pick = new T.Vector3(O.grua.position.x, O.anillo.yA + 1.0, O.grua.position.z - 6.2));
+    const planM = (c) => { const q = tarea('m', G, c, dsM, 0.66); return q && geoGrua(q, gTorre, pickM, 18, 1.6, 'm') ? q : null; };
+    const ocupadaM = (sA, sB) => { for (let c = Math.floor((sA - s0) / dsM); c <= Math.floor((sB - s0) / dsM); c++) if (planM(c)) return true; return false; };
+    O.grua.visible = enAnillo || robotsVis; if (O.pilaPlacas) O.pilaPlacas.visible = O.grua.visible;
     if (enAnillo) { const { p, fr } = O.anillo.actual(kA), y0 = O.anillo.yA + (1 - sm(cl(fr))) * 2.6, lleva = fr > 0.02 && fr < 0.98; TR.kit.poseGruaMovil(O.grua, new T.Vector3(p.x, y0 + (lleva ? 1.71 : 4.2), p.z), lleva ? { sx: p.l + 0.01, sy: 0.1, sz: p.a + 0.01, rot: -p.rot } : null, O.anillo.matIP); }
-    else if (ga && O.grua.visible) { const w = gb && gb !== ga ? cl((tO - ga.t) / Math.max(1, gb.t - ga.t)) : 1, carga = w > 0.15 && w < 0.85 && gb && gb !== ga;
-      const pick = new T.Vector3(O.grua.position.x - 2, 4, O.grua.position.z + 4), dest = gb ? new T.Vector3(gb.p.x, gb.p.y + 2.4, gb.p.z) : new T.Vector3(ga.p.x, ga.p.y + 2.4, ga.p.z);
-      const hook = w < 0.5 ? pick.clone().lerp(dest, sm(w * 2)).add(new T.Vector3(0, Math.sin(w * Math.PI) * 4, 0)) : dest.clone().add(new T.Vector3(0, (w - 0.5) * 2 * 2, 0));
-      TR.kit.poseGruaMovil(O.grua, hook, carga ? gb.p : null); if (carga && O.portico.visible) O.portico.pose(O.rx0 + 0.6, O.cz, O.portico.H - 1.2, false); } // el pórtico se aparta mientras la grúa trae una placa
-    O.rgru.visible = false; const M2 = O.porMan, im2 = buscar(M2, tO), ma = M2[Math.max(0, im2 - 1)]; // R-GRU retirado: su brazo no llega bajo los vuelos sin tocarlos
+    else if (O.grua.visible) { const cur = planM(cM), prev = planM(cM - 1), reposo = new T.Vector3(pickM.x, pickM.y + 4.2, pickM.z);
+      if (cur) { const g2 = cur.geo, w = alabeo(tO, cur.tA, cur.o.t, cur.tB, 0.66); let [ff, yH, lleva] = faseGrua(w, g2.yPick, g2.yV, g2.yPon); const tip = g2.tipAt(ff, g2.H), Hp = prev ? prev.geo.H : reposo.y + 3.2;
+        if (!prev && w < 0.08) yH = lerp(reposo.y, g2.yPick, sm(w / 0.08));
+        TR.kit.poseGruaMovil(O.grua, new T.Vector3(tip.x, Math.min(yH, tip.y - 1.4), tip.z), lleva ? cur.o.p : null, matPieza(cur.o.p), w < 0.08 ? lerp(Hp, g2.H, sm(w / 0.08)) : g2.H); }
+      else if (prev) { const wc = (sNow - s0) / dsM - cM, k2 = sm(cl(wc / 0.3)), g2 = prev.geo; TR.kit.poseGruaMovil(O.grua, new T.Vector3(pickM.x, lerp(g2.yV, reposo.y, k2), pickM.z), null, null, lerp(g2.H, reposo.y + 3.2, k2)); }
+      else TR.kit.poseGruaMovil(O.grua, reposo, null); }
+    // R-GRU: una pieza por ciclo en su mitad de la casa; plegadas si la grúa móvil trae una placa en ese ciclo
+    O.gru.forEach((R2, k) => { const GG = R2.G; GG.mostrar(robotsVis); R2.pal.visible = robotsVis; if (!robotsVis) return;
+      if (!R2.tipPleg) { GG.plegar(); R2.tipPleg = GG.puntaMundo(new T.Vector3()); }
+      const plan = (c) => { const q = tarea('g' + k, R2.lista, c, dsG, 0.68); if (!q || ocupadaM(s0 + c * dsG, s0 + (c + 1) * dsG)) return null; return geoGrua(q, R2.piv, R2.pick, GG.LMAX, 0.4, 'g') ? q : null; };
+      const c = Math.floor((sNow - s0) / dsG), cur = plan(c), prev = plan(c - 1);
+      if (cur) { const g2 = cur.geo, w = alabeo(tO, cur.tA, cur.o.t, cur.tB, 0.68), [ff, yH, lleva] = faseGrua(w, g2.yPick, g2.yV, g2.yPon); let tip = g2.tipAt(ff, g2.H);
+        if (w < 0.08) tip = prev ? g2.tipAt(0, lerp(prev.geo.H, g2.H, sm(w / 0.08))) : tip.clone().lerp(R2.tipPleg, 1 - sm(w / 0.08));
+        GG.pose(tip, prev || w >= 0.08 ? yH : Math.min(yH, tip.y - 1), lleva ? cur.o.p : null, matPieza(cur.o.p)); }
+      else if (prev) { const wc = (sNow - s0) / dsG - c, k2 = sm(cl(wc / 0.3)), g2 = prev.geo; if (k2 >= 1) GG.plegar(); else GG.pose(g2.tipAt(0, g2.H).lerp(R2.tipPleg, k2), g2.yV, null, null); }
+      else GG.plegar();
+      GG.baliza.material.color.setRGB(1, 0.62, 0.12).multiplyScalar(Math.sin(Tg * 6 + k) > 0 ? 3 : 0.4); });
+    const M2 = O.porMan, im2 = buscar(M2, tO), ma = M2[Math.max(0, im2 - 1)];
     // operarios: solo en turno (07:00–15:00)
     const hora = (7 + tO / 3600) % 24, turno = hora >= 7 && hora < 15;
     O.ops.forEach((o, k) => { o.visible = turno && !!ma; if (ma) { const [x, z] = celda(ma.ci + (k ? 2 : -2)); o.position.set(x, yRob, z); o.rotation.y = -Math.atan2(ma.p.z - z, ma.p.x - x) + Math.PI / 2; } });
     if (!D.planOrd) D.planOrd = D.plan.plan.slice().sort((a, b) => a.inicio - b.inicio).map(q => ({ t: q.inicio * 3600, q }));
-    const it = buscar(D.planOrd, tO), tarea = it ? D.planOrd[it - 1].q : null;
-    infoObra = { t: tO, hora, dia: Math.floor(tO / 86400) + 1, turno, n: O.ord.length ? buscar(O.ord, tO) : 0, total: O.ord.length, tarea: tarea ? tarea.nombre : '' };
+    const it = buscar(D.planOrd, tO), tarea2 = it ? D.planOrd[it - 1].q : null;
+    infoObra = { t: tO, hora, dia: Math.floor(tO / 86400) + 1, turno, n: O.ord.length ? buscar(O.ord, tO) : 0, total: O.ord.length, tarea: tarea2 ? tarea2.nombre : '' };
     return infoObra;
   }
 
@@ -394,7 +460,7 @@
   // ---------- guion ----------
   function capituloDe(t) { return CAP.find(c => t >= c.a && t < c.b) || CAP[CAP.length - 1]; }
   const NAT = () => DATA['nanca-natura'];
-  let E = null, FIN = null, CONS = null, TERR = null; const MOD = {}; // escala, final y módulos industriales (se crean al cargar)
+  let E = null, FIN = null, CONS = null, TERR = null, HUBM = null; const MOD = {}; // escala, final y módulos industriales (se crean al cargar)
   const ESC = (h, sub) => { const el = $('#escala'), k = h + sub; if (el.dataset.k === k) return; el.dataset.k = k; el.innerHTML = h ? `<div class="anim-in"><b>${h}</b><span>${sub}</span></div>` : ''; };
   function pilas(u) { const B = NAT().bal, k = sm(rango(u, 0.72, 0.95)), pile = $('#piles');
     if (!pile.dataset.ok) { pile.innerHTML = ['plastico', 'rcd', 'pala'].map(k2 => `<div data-k="${k2}"><b class="cnt" style="color:${CC.dcon.CORRIENTES[k2].color}">0</b><span>${CC.dcon.CORRIENTES[k2].nombre.split(' · ')[0]}</span><small>${({ plastico: 'tableros, bloque PLAEX, perfiles, PET', rcd: `árido reciclado ${f(CC.dcon.opciones(NAT().d).aridoRCD * 100, 0)} % en i-Slab ◇`, pala: 'fibra en hormigón y bloque, perfiles ◇' })[k2]}</small></div>`).join('') + `<p class="tot">Natura traducida: <b>${f(B.total / 1000, 1)} t</b> desviadas · ${f(B.porM2, 0)} kg/m² útil</p>`; pile.dataset.ok = 1; }
@@ -407,14 +473,14 @@
     // visibilidad por capítulo
     ocultarParticulas(); PRADO.visible = false; PALA.g.visible = false; SIS.g.visible = false; ARBOLES.g.visible = false; AERO.g.visible = false; CONTACTO.forEach(c => c.visible = false);
     Object.values(DATA).concat(Object.values(COPIA)).forEach(D => D.raiz.visible = false); PLINTOS.forEach(p => p.visible = false);
-    if (OBRA) { OBRA.anillo.anL.visible = OBRA.anillo.anB.visible = false; OBRA.portico.visible = false; OBRA.robots.forEach(r => r.visible = false); OBRA.grua.visible = false; OBRA.rgru.visible = false; OBRA.ops.forEach(o => o.visible = false); }
-    [E && E.g, E && E.TF, CONS && CONS.g].concat(Object.values(MOD).map(m => m.g)).forEach(g => { if (g) g.visible = false; }); if (FIN) { FIN.banco.visible = false; FIN.flujos.visible = false; FIN.ida.visible = FIN.vuelta.visible = FIN.pulso.visible = false; FIN.ciudad.visible = false; if (FIN.maq) Object.values(FIN.maq).forEach(B => B.visible = false); } if (TERR) TERR.g.visible = false;
+    if (OBRA) { OBRA.anillo.anL.visible = OBRA.anillo.anB.visible = false; OBRA.gru.forEach(R2 => { R2.G.mostrar(false); R2.pal.visible = false; }); OBRA.robots.forEach(r => r.visible = false); OBRA.grua.visible = false; if (OBRA.pilaPlacas) OBRA.pilaPlacas.visible = false; OBRA.ops.forEach(o => o.visible = false); }
+    [E && E.g, E && E.TF, CONS && CONS.g].concat(Object.values(MOD).map(m => m.g)).forEach(g => { if (g) g.visible = false; }); if (FIN) { FIN.banco.visible = false; FIN.flujos.visible = false; FIN.MET.forEach(m => { m.ida.visible = m.vuelta.visible = false; }); FIN.pulso.visible = false; FIN.ciudad.visible = false; if (FIN.maq) Object.values(FIN.maq).forEach(B => B.visible = false); } if (TERR) TERR.g.visible = false; if (HUBM) Object.values(HUBM).forEach(B => B.visible = false);
     capActual = C.i; const modulo = !!MOD[C.id]; if (C.id !== 'territorio' && C.id !== 'cierre' && casasMaq) maquetaCasas(false); const maqueta = C.id === 'territorio' || C.id === 'cierre'; TR.kit.matBIM.visible = !maqueta; Object.values(MOD).forEach(Mo => sombrasMod(Mo, !maqueta)); if (MATS.vidrio && MATS.vidrio.emissive) MATS.vidrio.emissive.setRGB(0, 0, 0);
     $('#titulo').style.display = C.id === 'apertura' ? 'block' : 'none'; $('#piles').style.display = C.id === 'transformacion' ? 'flex' : 'none'; $('#escala').style.display = C.id === 'escala' ? 'block' : 'none';
     $('#hud').style.display = C.id === 'obra' ? 'block' : 'none'; $('#capac').style.display = C.id === 'territorio' ? 'grid' : 'none';
     $('#cierre').classList.toggle('v', C.id === 'cierre' && u > 0.3); $('#panel').style.display = ['sistema', 'obra', 'banco', 'metamorfosis'].includes(C.id) || modulo ? 'block' : 'none';
-    $('#hx').style.display = (C.id === 'apertura' && u >= 0.84) || ['escala', 'transformacion', 'cierre'].includes(C.id) ? 'none' : 'block'; $('#kpis').style.display = $('#hx').style.display === 'none' ? 'none' : '';
-    meta(C); puntosSet([]);
+    $('#hx').style.display = (C.id === 'apertura' && u >= 0.8) || ['escala', 'transformacion', 'cierre'].includes(C.id) ? 'none' : 'block'; $('#kpis').style.display = $('#hx').style.display === 'none' ? 'none' : '';
+    meta(C); puntosSet([]); document.body.classList.toggle('cine', C.id === 'apertura');
     let amb, pp = { umbral: 1.0 }, rs = 22; kpisSet(null);
     suelo.visible = true;
     const yN = yTer(NAT()) - 0.002;
@@ -422,11 +488,13 @@
     suelo.position.y = ['obra', 'apertura', 'escala', 'transformacion', 'banco', 'metamorfosis'].includes(C.id) ? yN : ['territorio', 'cierre'].includes(C.id) ? -0.01 : modulo ? -0.24 : -0.002;
     const B = NAT().bal;
     if (C.id === 'apertura') {
-      if (u < 0.84) { // hiperconsumo y gente de plástico: de dónde sale el residuo y dónde acaba si nadie lo gestiona
-        const uc = u / 0.84; amb = ambiente('noche', 'noche', 0); const r = CONS.actualizar(uc, Tg, noche); amb = ambiente(r.amb[0], r.amb[1], r.amb[2]); camino(r.K, uc); rs = r.rs; hudMod(r.h); titulo(0); pp.umbral = 0.8;
-      } else { // o lo convertimos en casa: el montón estalla en remolino y forma la casa; aparece el título
-        const u2 = 0.38 + (u - 0.84) / 0.16 * 0.62; amb = ambiente('alba', 'azul', sm(rango(u2, 0.4, 0.95))); /* sigue el amanecer del montón enterrado */ particulas('apertura', u2, Tg); titulo(u2); rs = 18;
-        orbita({ x: 0, z: 0 }, lerp(30, 21, ease(u2)), 0.6 + u2 * 0.9, lerp(12, 7.5, ease(u2)), lerp(4, 2.2, u2)); lower('', ''); pp.umbral = 0.9; }
+      if (u < 0.8) { // hiperconsumo y gente de plástico: de dónde sale el residuo y dónde acaba si nadie lo gestiona
+        const uc = u / 0.8; amb = ambiente('noche', 'noche', 0); const r = CONS.actualizar(uc, Tg, noche); amb = ambiente(r.amb[0], r.amb[1], r.amb[2]); camino(r.K, uc); rs = r.rs; hudMod(r.h); titulo(0); pp.umbral = 0.8;
+      } else { // o lo convertimos en casa: el mismo montón enterrado estalla, el residuo vuela en remolino y forma la casa; aparece el título
+        const v = (u - 0.8) / 0.2, u2 = 0.38 + v * 0.62; amb = ambiente('alba', 'azul', sm(rango(v, 0.4, 1))); CONS.explotar(v, Tg, noche); particulas('apertura', v, Tg); titulo(u2); rs = 22;
+        // la cámara sigue donde la dejó el montón (CONS.camFin) y se abre para ver el surtidor; luego orbita el remolino hasta la casa
+        const cf = CONS.camFin, a0 = Math.atan2(cf[2], cf[0]), r0 = Math.hypot(cf[0], cf[2]), kA = ease(rango(v, 0.05, 0.4)), kB = ease(rango(v, 0.4, 1)), r = lerp(lerp(r0, r0 + 11, kA), 22, kB), h = lerp(lerp(cf[1], cf[1] + 6, kA), 7.5, kB);
+        orbita({ x: 0, z: 0 }, r, a0 + v * 0.95, h, lerp(lerp(3.2, 6.5, kA), 2.2, kB)); lower('', ''); pp.umbral = 0.85; }
     } else if (C.id === 'escala') {
       amb = u < 0.27 ? ambiente('alba', 'dia', sm(u * 3)) : ambiente('dia', 'oro', sm(rango(u, 0.27, 0.36))); const D = NAT(), cifra = E.cifras; casaCompleta(D, 0, 0, 0);
       E.g.visible = true; PRADO.visible = true; PRADO.position.set(E.cx, E.yT, E.cz); E.sillas(rango(u, 0.02, 0.28)); E.hundirSillas(rango(u, 0.27, 0.34));
@@ -439,19 +507,21 @@
       rs = u < 0.3 ? 40 : 60;
       if (u < 0.3) ESC(f(cifra.sillas), `sillas monobloque de ${f(OB.UNIDAD.silla.g / 1000, 1)} kg ◇ · las ${f(cifra.kg / 1000, 1)} t de plástico que desvía la casa Natura, una a una, esparcidas sobre ${f(Math.PI * E.RS * E.RS / 10000, 1)} ha`);
       else if (u < 0.55) ESC(f(cifra.botellas / 1e6, 1) + ' millones', `de botellas de PET de 1,5 L (${OB.UNIDAD.botella.g} g ◇) · sueltas ocupan ${f(cifra.vBot, 0)} m³ (${OB.DENSIDAD.botella} kg/m³ ◇): un montón de ${f(2 * E.MB.userData.r, 0)} m de diámetro y ${f(E.MB.userData.h, 1)} m de alto`);
-      else if (u < 0.8) ESC(f(cifra.pajitas / 1e6, 0) + ' millones', `de pajitas (${f(OB.UNIDAD.pajita.g, 1)} g ◇) · ${f(cifra.vPaj, 0)} m³ sueltas (${OB.DENSIDAD.pajita} kg/m³ ◇) · en superficie se ven ${f(30000)}, debajo están todas`);
+      else if (u < 0.8) ESC(f(cifra.vasos / 1e6, 1) + ' millones', `de vasos desechables de 400 ml (${f(OB.UNIDAD.vaso.g, 0)} g ◇) · ${f(cifra.vVas, 0)} m³ sueltos (${OB.DENSIDAD.vaso} kg/m³ ◇) · en superficie se ven ${f(16000)}, debajo están todos`);
       else ESC(f(cifra.balas), `balas prensadas de ${f(cifra.masaBala, 0)} kg (${OB.DENSIDAD.bala} kg/m³ ◇) · ${f(cifra.vBala, 0)} m³, un cubo de ${f(E.ladoBloque, 1)} m de lado: la misma masa, ya lista para triturar`);
       lower('Capítulo 2 · La casa en residuo', 'Una vivienda, a escala real', 'Misma masa, distinto objeto: lo que la casa Natura traducida saca del vertedero, convertido en cosas que conocemos. Masas unitarias del comparador de la plataforma.', 'hip');
     } else if (C.id === 'transformacion') {
       amb = ambiente('oro', 'oro', 0); PRADO.visible = true; PRADO.position.set(E.cx, E.yT, E.cz); const D = NAT(), tau = relojMatrix(u, C.d), k = E.transformar(u, tau); restaurar(D); D.raiz.visible = k > 0.001; D.raiz.position.set(0, 0, 0); D.ctx.setTiempo(k * D.tmax);
       // cámara dentro del remolino: las cosas pasan por delante y por detrás (tiempo bala entre u 0,2 y 0,42)
-      const ph = -0.32 * tau - 0.6, kIn = ease(rango(u, 0, 0.16)), kSube = ease(rango(u, 0.5, 0.64)), kSale = ease(rango(u, 0.62, 1));
-      const rC = lerp(lerp(38, 7, kIn), 24, kSale), yC = lerp(lerp(14, 3.6 + Math.sin(tau * 0.5) * 0.8, kIn), lerp(15, 8, kSale), kSube);
-      deseo.p.set(E.cx + Math.cos(ph) * rC * (1 - kSube * (1 - kSale) * 0.85), E.yT + yC, E.cz + Math.sin(ph) * rC * (1 - kSube * (1 - kSale) * 0.85));
-      const la = ph - 1.05 * (1 - kSale); deseo.o.set(lerp(E.cx + Math.cos(la) * 10 * (1 - kSube), E.cx, kSale), E.yT + lerp(lerp(4.2, 1.5, kSube), 3, kSale), lerp(E.cz + Math.sin(la) * 10 * (1 - kSube), E.cz, kSale)); rs = 40; pilas(u);
+      // CC 4.0: al salir del tiempo bala la cámara no sube a cenital; se abre a una oblicua de 20–30° que orbita y ve las escamas entrar en los muros
+      const ph = -0.32 * tau - 0.6, kIn = ease(rango(u, 0, 0.16)), kOut = ease(rango(u, 0.46, 0.7)), kFin = ease(rango(u, 0.7, 1));
+      const rC = lerp(lerp(lerp(38, 7, kIn), 19, kOut), 25, kFin), yC = lerp(lerp(lerp(14, 3.6 + Math.sin(tau * 0.5) * 0.8, kIn), 10.5, kOut), 8.2, kFin);
+      deseo.p.set(E.cx + Math.cos(ph) * rC, E.yT + yC, E.cz + Math.sin(ph) * rC);
+      const la = ph - 1.05 * (1 - kOut); deseo.o.set(lerp(E.cx + Math.cos(la) * 10, E.cx, kOut), E.yT + lerp(4.2, lerp(2.6, 3.2, kFin), kOut), lerp(E.cz + Math.sin(la) * 10, E.cz, kOut)); rs = 40; pilas(u);
       lower('Capítulo 3 · De cosas a casa', u < 0.35 ? 'Sillas, botellas, briks, bolsas, cajas' : u < 0.65 ? 'Triturado en escama' : 'Escama que vuelve a ser casa', u < 0.35 ? 'Objetos de un solo uso y de corta vida, recogidos y clasificados por corriente.' : u < 0.65 ? 'La escama limpia es la materia prima del tablero PLASTICPeople y del bloque PLAEX.' : 'Tablero, bloque, perfil y aislamiento: la envolvente se monta con lo que era residuo.', u < 0.65 ? 'hip' : 'doc');
     } else if (modulo) {
       const Mo = MOD[C.id]; maquetaMod(Mo, false); Mo.g.position.set(0, 0, 0); Mo.g.scale.setScalar(1); Mo.g.rotation.set(0, 0, 0); const r = Mo.actualizar(u, Tg, noche); amb = ambiente(r.amb[0], r.amb[1], r.amb[2]); camino(r.K, r.uK != null ? r.uK : u); rs = r.rs; hudMod(r.h);
+      if (r.hub && HUBM) Object.entries(r.hub).forEach(([k, p]) => { const B = HUBM[k]; if (!B) return; B.visible = true; B.scale.setScalar(1); B.position.set(p.x, 0, p.z); B.rotation.y = 0; }); // hub integral: fábricas a escala real junto al gestor
       if (r.h.barras) panel(`<div class="tarjeta"><div class="fam">Salidas del triaje · fracción en masa ◇</div>${r.h.barras.map(b => `<div class="barra-f"><span>${b.n}</span><i style="width:${(b.p * 260).toFixed(0)}px;background:${b.c}"></i><b>${f(b.p * 100, 0)} %</b></div>`).join('')}<em>Entrada 12,1 t · los porcentajes son de proyecto ◇; los lotes se concilian por pesada en destino.</em></div>`, 'barras' + C.id); else panel('', '');
       pp.umbral = 1.0;
     } else if (C.id === 'pala') {
@@ -474,15 +544,15 @@
       amb = ambiente(dia < -0.15 ? 'noche' : dia < 0.35 ? 'alba' : 'dia', dia < -0.15 ? 'alba' : 'dia', dia < -0.15 ? sm((dia + 0.6) / 0.45) : dia < 0.35 ? sm((dia + 0.15) / 0.5) : 1, sc);
       if (u > 0.93) amb = ambiente('dia', 'oro', sm(rango(u, 0.93, 1)));
       const O = OBRA; orbita({ x: O.cx, z: O.cz }, lerp(36, 28, sm(u)), 0.35 + u * 2.6, lerp(17, 10, sm(u)), 2.2); rs = 22; hx('Automontaje 24/7', 'La Natura se monta sola.', ['Anillo iPath', 'Matriz i-Slab', 'Muros PLAEX', 'Forjado', 'Piel', 'Retirada del anillo'], u < 0.094 ? 0 : u > 0.94 ? 5 : 1 + Math.min(3, Math.floor(info.n / Math.max(1, info.total) * 4)));
-      kpisSet([{ l: 'Día de obra', v: String(info.dia), c: 'reloj continuo · día y noche', col: 'blanco' }, { l: 'Piezas colocadas', v: f(info.n), c: 'de ' + f(info.total), col: 'lima' }, { l: 'Robots', v: '3 + 1', c: 'R-COL × 3 · pórtico · grúa', col: 'cian' }, { l: 'Plan', v: f(NAT().plan.dias, 1) + ' d', c: 'núcleo CC · robotizado ◇', col: 'ambar' }]);
+      kpisSet([{ l: 'Día de obra', v: String(info.dia), c: 'reloj continuo · día y noche', col: 'blanco' }, { l: 'Piezas colocadas', v: f(info.n), c: 'de ' + f(info.total), col: 'lima' }, { l: 'Robots', v: '3 + 2', c: 'R-COL × 3 · R-GRU araña × 2 · grúa móvil', col: 'cian' }, { l: 'Plan', v: f(NAT().plan.dias, 1) + ' d', c: 'núcleo CC · robotizado ◇', col: 'ambar' }]);
       const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
       const hudHtml = `<div class="reloj">día ${info.dia} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</div><div class="t">${info.tarea}</div>
-        <span class="pill on">R-COL × 3 · 24/7</span><span class="pill on">pórtico · interiores y piel</span><span class="pill on">grúa · placas</span><span class="pill ${info.turno ? 'on' : 'off'}">operarios ${info.turno ? 'en turno' : 'fuera de turno'}</span>
+        <span class="pill on">R-COL × 3 · 24/7</span><span class="pill on">R-GRU araña × 2 · interiores y piel</span><span class="pill on">grúa · placas</span><span class="pill ${info.turno ? 'on' : 'off'}">operarios ${info.turno ? 'en turno' : 'fuera de turno'}</span>
         <div class="barra"><i style="width:${(info.n / Math.max(1, info.total) * 100).toFixed(1)}%"></i></div><div class="t">${f(info.n)} / ${f(info.total)} piezas colocadas</div>`;
       if (hudHtml !== hudPrev) { $('#hud').innerHTML = hudHtml; hudPrev = hudHtml; }
       if (u < 0.094) lower('Capítulo 9 · Automontaje', 'Primero, la pista: un anillo iPath', `La grúa coloca ${OBRA.anillo.An.length} piezas iPath (J2 de 3 × 1,5 m y J1 en las esquinas) alrededor de la casa: pista firme y drenante por la que circulan los robots, en seco y sin hormigonar en obra ◇.`, 'hip');
       else if (u > 0.94) lower('Capítulo 9 · Automontaje', 'Se retira la pista', 'Terminada la casa, la grúa levanta el anillo pieza a pieza: vuelve a stock para la siguiente obra o se queda como acera y terraza ◇. Cada pieza conserva su etiqueta.', 'hip');
-      else lower('Capítulo 9 · Automontaje', 'Natura se monta sola, hilada a hilada', 'Matriz i-Slab con grúa; muros de fachada con tres robots R-COL que ruedan sobre el anillo iPath, cada uno en su tramo; muros interiores y piel PLASTICPeople con un pórtico robótico que trabaja desde arriba. Ningún brazo atraviesa lo ya colocado.', 'hip');
+      else lower('Capítulo 9 · Automontaje', 'Natura se monta sola, hilada a hilada', 'Matriz i-Slab con grúa; muros de fachada con tres robots R-COL que ruedan sobre el anillo iPath, cada uno en su tramo; muros interiores, planta alta y piel PLASTICPeople con dos minigrúas araña R-GRU, una por costado, que bajan cada pieza a plomo por encima de lo construido. Ninguna pluma ni brazo atraviesa lo ya colocado.', 'hip');
       const D = NAT(); panel(`<div class="tarjeta"><div class="fam">Plan robotizado · núcleo CC</div><h3>${f(D.plan.dias, 1)} días · ${f(D.plan.horas, 0)} h</h3><em>${f(D.casa.piezas.length)} piezas · ${D.plan.plan.length} tareas · ${f(D.plan.horasPersona, 0)} h·persona</em>
         <div class="kp"><div><b>${f(D.an.masas.total / 1000, 0)} t</b><span>masa total</span></div><div><b>${f(D.an.acv.total / D.casa.areaUtil, 0)}</b><span>kgCO₂e/m² ◇</span></div><div><b>${(D.casa.escaleras[0] || {}).tipo || '—'}</b><span>escalera</span></div><div><b>${(D.casa.portico || {}).postes || 0}</b><span>postes de pórtico</span></div></div></div>`, 'obra');
       pp.umbral = 1.1;
@@ -511,8 +581,13 @@
         if (o.isLineSegments || o.isSprite || o.frustumCulled === false || gs.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z) < 1.6) Mo.det.push(o); }); }
       Mo.det.forEach(o => { o.userData.v0 = o.visible; o.visible = false; }); }
     else if (Mo.det) Mo.det.forEach(o => { o.visible = o.userData.v0 !== false; }); }
+  // hub integral (CC 4.0): las tres fábricas, horneadas una vez como maqueta (una malla por material); el gestor las coloca a escala
+  // real a su lado y el territorio, a escala 1:2 junto a su maqueta (misma disposición relativa)
+  function prepararHub() { HUBM = {}; [['tablero', 0.5], ['plaex', 0.6], ['islab', 0.4]].forEach(([k, uu]) => { const Mo = MOD[k]; maquetaMod(Mo, true, uu, 0); Mo.g.position.set(0, 0, 0); Mo.g.scale.setScalar(1); Mo.g.rotation.set(0, 0, 0); Mo.g.updateMatrixWorld(true);
+    const B = TR.hornearMaqueta(Mo); B.visible = false; escena.add(B); HUBM[k] = B; maquetaMod(Mo, false); Mo.g.visible = false; }); }
   function prepararFinal() {
-    const D = NAT(), O = OBRA, b = D.box, x0 = b.max.x + 4.5, z0 = O.cz;
+    // CC 4.0: el banco va al norte, fuera de la huella de todas las casas que salen de él (dos Basic miden 27 m) y lejos de grúas y robots
+    const D = NAT(), O = OBRA, b = D.box, medZ = Math.max(...IDS.map(id => (DATA[id].box.max.z - DATA[id].box.min.z) / 2)), x0 = O.cx - 5.2, z0 = O.cz + medZ + 10.5;
     const banco = new T.Group(); banco.visible = false; escena.add(banco);
     const cuenta = (fn) => D.casa.piezas.filter(p => !p.oculto && fn(p)).length;
     const nB = cuenta(p => p.fam === 'plaex'), nP = cuenta(p => p.fam === 'islab' && p.placa), nT = cuenta(p => p.fam === 'pboard'), nE = cuenta(p => ['acero', 'madera', 'pala', 'estructura'].includes(p.fam));
@@ -535,7 +610,8 @@
     const MET = [['nanca-line'], ['nanca-myway'], ['nanca-basic', 'nanca-basic'], ['cul-ibicenca']].filter(ids => DATA[ids[0]]).map(ids => Object.assign({ ids, id: ids[0], D: DATA[ids[0]], comun: comun(DATA[ids[0]]), nombre: (ids.length > 1 ? ids.length + ' × ' : '') + DATA[ids[0]].m.nombre }, combo(ids)));
     const masaMax = Math.max(...IDS.map(id => DATA[id].an.masas.total)), donante = IDS.find(id => DATA[id].an.masas.total === masaMax);
     // flujos del territorio: arcos entre nodos con partículas que brillan con su color
-    const NODOS = { casas: new T.Vector3(2, 0, 0), cgm: new T.Vector3(-118, 0, 34), tablero: new T.Vector3(104, 0, -52), plaex: new T.Vector3(112, 0, 30), islab: new T.Vector3(-104, 0, -56), ciudad: new T.Vector3(-20, 0, 150), eolico: new T.Vector3(-10, 0, -88) };
+    const HC = new T.Vector3(-150, 0, 30), SIT = MOD.cgm && MOD.cgm.hub ? MOD.cgm.hub : { tablero: { x: -10, z: -66 }, plaex: { x: 92, z: -76 }, islab: { x: 106, z: 62 } }, enHub = (k) => new T.Vector3(HC.x + SIT[k].x * 0.5, 0, HC.z + SIT[k].z * 0.5);
+    const NODOS = { casas: new T.Vector3(2, 0, 0), cgm: HC.clone(), tablero: enHub('tablero'), plaex: enHub('plaex'), islab: enHub('islab'), ciudad: new T.Vector3(-20, 0, 150), eolico: new T.Vector3(-10, 0, -88) };
     const flujos = new T.Group(); flujos.visible = false; escena.add(flujos);
     const arco = (a, b, colores, n = 320, vel = 16) => { const A = NODOS[a].clone().setY(2), B = NODOS[b].clone().setY(2), d = A.distanceTo(B), h = 10 + d * 0.16, pts = [];
       for (let i = 0; i < 10; i++) { const k = i / 9, p = A.clone().lerp(B, k); p.y += Math.sin(k * Math.PI) * h; pts.push([p.x, p.y, p.z]); }
@@ -550,11 +626,14 @@
     const vent = FX.canvas('ventanas', 128, (x, n) => { x.fillStyle = '#2a2f35'; x.fillRect(0, 0, n, n); const R2 = FX.rng(8); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = R2() < 0.45 ? '#ffd9a0' : '#11161b'; x.fillRect(i * 16 + 4, j * 16 + 5, 8, 7); } }, 1);
     const ciudad = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ color: 0xc9c2b6, roughness: 0.8, emissive: 0xffffff, emissiveMap: vent, emissiveIntensity: 0 }), 140); ciudad.castShadow = ciudad.receiveShadow = true; escena.add(ciudad); ciudad.visible = false;
     { const R2 = FX.rng(31); for (let i = 0; i < 140; i++) { const w = 8 + R2() * 10, h = 8 + R2() * R2() * 46; dummy.position.set(-90 + (i % 14) * 13 + R2() * 3, h / 2, 140 + Math.floor(i / 14) * 13); dummy.rotation.set(0, 0, 0); dummy.scale.set(w, h, w * (0.7 + R2() * 0.6)); dummy.updateMatrix(); ciudad.setMatrixAt(i, dummy.matrix); } }
-    // metamorfosis: corriente de piezas del banco a la casa (y de vuelta al desmontar) y pulso en la parcela al cambiar de modelo
-    const ptsBC = []; for (let i = 0; i < 9; i++) { const k = i / 8; ptsBC.push([lerp(x0 + 4, O.cx, k), 1.2 + Math.sin(k * Math.PI) * 9 + k * 2, lerp(z0, O.cz, k)]); }
-    const colsP = ['#a7acb5', '#c6f432', '#56DCE6'].concat(CC.pp.TABLEROS.slice(0, 4).map(t => t.hex));
-    const ida = FX.flujo({ n: 700, puntos: ptsBC, vel: 7, ancho: 2.2, alto: 1.2, escala: 0.22, geo: new T.BoxGeometry(1, 0.5, 0.5), colores: colsP }), vuelta = FX.flujo({ n: 500, puntos: ptsBC.slice().reverse(), vel: 7, ancho: 2.2, alto: 1.2, escala: 0.22, geo: new T.BoxGeometry(1, 0.5, 0.5), colores: colsP });
-    [ida, vuelta].forEach(fl => { const ob = fl.material.onBeforeCompile; fl.material.onBeforeCompile = (sh) => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vCol * 0.9;'); }; fl.visible = false; escena.add(fl); });
+    // metamorfosis: corriente de piezas del banco a cada casa (y de vuelta al desmontar). CC 4.0: termina fuera de la fachada que mira
+    // al banco, donde trabajan los robots; nunca entra en la casa ni cruza otra
+    const colsP = ['#a7acb5', '#c6f432', '#56DCE6'].concat(CC.pp.TABLEROS.slice(0, 4).map(t => t.hex)), yG = yTer(D);
+    const corriente = (zFin, rev) => { const pts = []; for (let i = 0; i < 9; i++) { const k = i / 8; pts.push([lerp(x0 + 5, O.cx, k), yG + 1.2 + Math.sin(k * Math.PI) * 4.5, lerp(z0 - 2, zFin, k)]); } if (rev) pts.reverse();
+      const fl = FX.flujo({ n: rev ? 500 : 700, puntos: pts, vel: 7, ancho: 2.2, alto: 1.0, escala: 0.22, geo: new T.BoxGeometry(1, 0.5, 0.5), colores: colsP }); const ob = fl.material.onBeforeCompile; fl.material.onBeforeCompile = (sh) => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vCol * 0.9;'); }; fl.visible = false; escena.add(fl); return fl; };
+    const zFinDe = (ids) => O.cz + Math.max(...ids.map(id => (DATA[id].box.max.z - DATA[id].box.min.z) / 2)) + 1.6;
+    MET.forEach(m => { m.ida = corriente(zFinDe(m.ids), false); m.vuelta = corriente(zFinDe(m.ids), true); });
+    const ida = MET[0].ida, vuelta = MET[0].vuelta;
     const pulso = new T.Mesh(new T.RingGeometry(0.96, 1, 96), new T.MeshBasicMaterial({ color: new T.Color(0.78, 0.96, 0.2).multiplyScalar(2.2), transparent: true, opacity: 0, toneMapped: false, depthWrite: false, side: T.DoubleSide })); pulso.rotation.x = -Math.PI / 2; pulso.position.set(O.cx, yTer(D) + 0.06, O.cz); pulso.visible = false; escena.add(pulso);
     FIN = { banco, bloques, palets, placas, tableros, perfiles, nB, nP, nT, nE, MET, NODOS, flujos, ARCOS, ciudad, x0, z0, donante, totN, ida, vuelta, pulso };
   }
@@ -563,13 +642,13 @@
     const D = NAT(), O = OBRA; FIN.banco.visible = true;
     const vida = u < 0.32, k = rango(u, 0.34, 0.96), anios = Math.round(lerp(0, 50, sm(rango(u, 0.02, 0.3))));
     let amb, hora = 12;
-    if (vida) { restaurar(D); D.raiz.visible = true; D.raiz.position.set(0, 0, 0); D.ctx.setTiempo(1e12); O.robots.forEach(r => r.visible = false); O.grua.visible = O.rgru.visible = false; O.ops.forEach(o => o.visible = false);
+    if (vida) { restaurar(D); D.raiz.visible = true; D.raiz.position.set(0, 0, 0); D.ctx.setTiempo(1e12); O.robots.forEach(r => r.visible = false); O.grua.visible = false; O.gru.forEach(R2 => { R2.G.mostrar(false); R2.pal.visible = false; }); if (O.pilaPlacas) O.pilaPlacas.visible = false; O.ops.forEach(o => o.visible = false);
       hora = (u / 0.32 * 3 * 24 + 9) % 24; const el = Math.sin((hora - 6.5) / 13 * Math.PI), az = (hora - 13) / 12 * Math.PI, sc = new T.Vector3(Math.sin(az) * 0.9, el * 0.85, -Math.cos(az) * 0.6 - 0.2).normalize(), dia = Math.cos((hora - 13) / 24 * Math.PI * 2);
       amb = ambiente(dia < -0.15 ? 'noche' : dia < 0.35 ? 'alba' : 'dia', dia < -0.15 ? 'alba' : 'dia', dia < -0.15 ? sm((dia + 0.6) / 0.45) : dia < 0.35 ? sm((dia + 0.15) / 0.5) : 1, sc);
       if (MATS.vidrio) { MATS.vidrio.emissive = MATS.vidrio.emissive || new T.Color(); MATS.vidrio.emissive.setRGB(1, 0.78, 0.5).multiplyScalar(noche * 1.6); }
       orbita({ x: O.cx, z: O.cz }, 30, 0.6 + u * 1.2, 12, 2.4);
     } else { if (MATS.vidrio && MATS.vidrio.emissive) MATS.vidrio.emissive.setRGB(0, 0, 0); const info = escenaObra(0, Tg, D.tmax * (1 - sm(k)) * 1.0); amb = ambiente('dia', 'oro', sm(rango(u, 0.6, 1)));
-      orbita({ x: O.cx + 3, z: O.cz }, lerp(32, 36, k), 0.9 + k * 1.4, lerp(13, 17, k), 2.0); }
+      orbita({ x: O.cx + 1, z: O.cz + 5 }, lerp(34, 38, k), 0.9 + k * 1.4, lerp(13, 17, k), 2.0); }
     const kS = vida ? 0 : sm(k); recorte(FIN.palets, kS > 0.005 ? 1 : 0); recorte(FIN.bloques, kS); recorte(FIN.placas, kS); recorte(FIN.tableros, kS); recorte(FIN.perfiles, kS);
     const ev = anios < 12 ? 'Año 0 · alta de cada pieza con su pasaporte' : anios < 25 ? 'Año 12 · se cambian 6 tableros de la piel (clips y rastreles)' : anios < 40 ? 'Año 25 · ampliación sobre la placa i-Slab, sin derribo' : 'Año 50 · fin de la vida útil de proyecto ◇';
     hx('Banco de materiales', 'Toda casa es un banco de materiales.', ['Vida', 'Mantenimiento', 'Desmontaje', 'Acopio por familia'], vida ? (anios < 12 ? 0 : 1) : k < 0.6 ? 2 : 3);
@@ -593,13 +672,13 @@
     // el banco se vacía en proporción a las piezas que salen de él y se rellena al desmontar
     const kS = 1 - kb * (1 - M2.sobra); recorte(FIN.bloques, kS); recorte(FIN.placas, kS); recorte(FIN.tableros, kS); recorte(FIN.perfiles, kS);
     const rr = Math.max(anchoT, ...casas.map(DD => DD.box.max.z - DD.box.min.z)), cc = { x: O.cx, z: O.cz };
-    // un ángulo por casa: contrapicado que gira, cenital, travelling lateral (dos Basic) y aproximación desde lejos
+    // un ángulo por casa: contrapicado que gira, oblicua alta, travelling lateral (dos Basic) y aproximación desde lejos
     if (kk === 0) orbita(cc, rr * 0.95 + 12, 0.3 + w * 1.4, 3.2 + w * 2, 3.4);
-    else if (kk === 1) { const a = 1.6 + w * 1.1; deseo.p.set(cc.x + Math.cos(a) * (rr * 0.5 + 6), rr * 1.25 + 16, cc.z + Math.sin(a) * (rr * 0.5 + 6)); deseo.o.set(cc.x, 0, cc.z); }
+    else if (kk === 1) { const a = 1.6 + w * 1.1; deseo.p.set(cc.x + Math.cos(a) * (rr * 1.05 + 10), rr * 0.75 + 9, cc.z + Math.sin(a) * (rr * 1.05 + 10)); deseo.o.set(cc.x, 2.6, cc.z); } // oblicua alta (≈ 35°), no cenital
     else if (kk === 2) { deseo.p.set(cc.x - anchoT * 0.7 + w * anchoT * 1.4, 7 + Math.sin(w * Math.PI) * 3, cc.z + rr * 0.9 + 14); deseo.o.set(cc.x + (w - 0.5) * anchoT * 0.5, 2.4, cc.z); }
     else { const e = ease(cl(w / 0.6)); orbita(cc, lerp(rr * 2 + 34, rr * 0.9 + 11, e), 2.3 + w * 0.7, lerp(22, 4.5, e), lerp(2, 3, e)); }
     // corriente de piezas: del banco a la casa mientras se monta; de vuelta mientras se desmonta; pulso al empezar
-    FIN.ida.visible = w < 0.5; FIN.vuelta.visible = w > 0.8; FIN.ida.pintar(Tg, {}); FIN.vuelta.pintar(Tg, {});
+    M2.ida.visible = w < 0.5; M2.vuelta.visible = w > 0.8; if (M2.ida.visible) M2.ida.pintar(Tg, {}); if (M2.vuelta.visible) M2.vuelta.pintar(Tg, {});
     const kp = cl(w / 0.14); FIN.pulso.visible = kp < 1; FIN.pulso.scale.setScalar(2 + kp * (rr + 8)); FIN.pulso.material.opacity = (1 - kp) * 0.9;
     const m = M2.D.m, fam = N.FAMILIAS[m.familia] || {};
     hx('Mismas piezas, otra casa', 'El banco de la Natura se vuelve a construir.', FIN.MET.map(x => x.nombre), kk);
@@ -618,9 +697,11 @@
     maquetaCasas(true); colocarModelos('barrio', Tg); PLINTOS.forEach(p => p.visible = false); /* las casas sobre el suelo iPath del barrio, sin peanas */ if (!ARBOLES.hechos) { colocarArboles(); ARBOLES.hechos = 1; } ARBOLES.g.visible = true; AERO.g.visible = true; FIN.flujos.visible = true; FIN.ciudad.visible = true;
     AERO.out.forEach(a => { a.rotor.rotation.z = Tg * 0.9 + a.fase; a.luz.visible = (Math.floor(Tg * 1.2 + a.fase) % 2) === 0; });
     // instalaciones en maqueta horneada: una malla por material (se hace una vez, la primera vez que se entra)
-    if (!FIN.maq) { FIN.maq = {}; [['cgm', 0.36, 0.66], ['tablero', 0.42, 0.5], ['plaex', 0.42, 0.6], ['islab', 0.42, 0.4]].forEach(([k, e, uu]) => { const Mo = MOD[k]; maquetaMod(Mo, true, uu, Tg); Mo.g.position.set(0, 0, 0); Mo.g.scale.setScalar(1); Mo.g.rotation.set(0, 0, 0);
-      const B = TR.hornearMaqueta(Mo); B.scale.setScalar(e * 1.3); const p = FIN.NODOS[k]; B.position.set(p.x, 0.02, p.z); B.rotation.y = k === 'cgm' ? 0.3 : k === 'islab' ? -0.4 : 0; escena.add(B); FIN.maq[k] = B; Mo.g.visible = false; B.updateMatrixWorld(true); TERR.sitio(new T.Box3().setFromObject(B)); }); }
-    Object.values(FIN.maq).forEach(B => B.visible = true); TERR.pintar(u, Tg, noche);
+    // CC 4.0 · hub integral: gestor y fábricas juntos, a 1:2, con la misma disposición que en su capítulo (las fábricas son las maquetas del hub)
+    const colocaT = (k, B) => { const p = FIN.NODOS[k]; B.scale.setScalar(0.5); B.position.set(p.x, 0.02, p.z); B.rotation.y = 0; };
+    if (!FIN.maq) { FIN.maq = {}; ['cgm', 'tablero', 'plaex', 'islab'].forEach(k => { let B; if (k === 'cgm') { const Mo = MOD.cgm; maquetaMod(Mo, true, 0.66, Tg); Mo.g.position.set(0, 0, 0); Mo.g.scale.setScalar(1); Mo.g.rotation.set(0, 0, 0); B = TR.hornearMaqueta(Mo); escena.add(B); Mo.g.visible = false; } else B = HUBM[k];
+      colocaT(k, B); FIN.maq[k] = B; B.updateMatrixWorld(true); TERR.sitio(new T.Box3().setFromObject(B)); }); }
+    Object.entries(FIN.maq).forEach(([k, B]) => { colocaT(k, B); B.visible = true; }); TERR.pintar(u, Tg, noche);
     if (MATS.vidrio) { MATS.vidrio.emissive = MATS.vidrio.emissive || new T.Color(); MATS.vidrio.emissive.setRGB(1, 0.78, 0.5).multiplyScalar(noche * 1.2); }
     // el ciclo por pasos: solo brillan los flujos del paso; el resto queda en hilo tenue
     const PASOS = [[], [0, 2], [3, 4, 5], [6, 7, 8], [1], [0, 1, 2, 3, 4, 5, 6, 7, 8]], paso = cierre ? 5 : u < 0.16 ? 0 : u < 0.34 ? 1 : u < 0.52 ? 2 : u < 0.7 ? 3 : u < 0.86 ? 4 : 5, act = PASOS[paso];
@@ -636,11 +717,11 @@
     else { amb = ambiente('azul', 'noche', 0.45 * sm(rango(u, 0, 0.6))); deseo.p.set(lerp(40, 10, ease(u)), lerp(80, 150, ease(u)), lerp(170, 120, ease(u))); deseo.o.set(0, 0, -10); }
     if (!cierre) {
       const anios = Math.round(lerp(1, 30, sm(u))), tot = Object.values(DATA).reduce((s, D) => s + D.bal.total, 0), pz = Object.values(DATA).reduce((s, D) => s + D.casa.piezas.length, 0);
-      hx('Territorio circular', 'La ciudad se recicla en casas.', ['Barrio', 'Residuo', 'Centro de gestión', 'Fábricas → casas', 'Retorno', 'El ciclo entero'], paso);
+      hx('Territorio circular', 'La ciudad se recicla en casas.', ['Barrio', 'Residuo', 'Hub integral', 'Fábricas → casas', 'Retorno', 'El ciclo entero'], paso);
       kpisSet([{ l: 'Casas del barrio', v: String(Object.keys(DATA).length), c: 'seis modelos Nanca traducidos', col: 'blanco' }, { l: 'Residuo desviado', v: f(tot / 1000, 0) + ' t', c: 'suma de los seis balances ◇', col: 'lima' },
         { l: 'Piezas con pasaporte', v: f(pz), c: 'trazables de la bala a la casa', col: 'cian' }, { l: 'Horizonte', v: 'año ' + anios, c: 'cada casa vuelve al banco', col: 'ambar' }]);
       const TT = [['Un barrio hecho de residuo', 'Seis casas sobre suelo iPath: cada pieza sabe de qué lote viene y adónde volverá.'], ['La ciudad y el parque eólico entregan', 'Envases, film, obra y palas llegan en bruto al centro de gestión: nada va directo a vertedero.'],
-        ['El centro de gestión alimenta las fábricas', 'Sale escama y granza a PLASTICPeople, plástico mixto y fibra a PLAEX, árido RCD a i-Slab e iPath.'], ['Las fábricas hacen el barrio', 'Tablero, bloque A1, placa J y pieza iPath llegan a obra con su pasaporte; los robots montan en seco.'],
+        ['Un hub integral', 'El gestor y las fábricas, pegados: galerías de granza y escama a PLASTICPeople, de mixto y árido a PLAEX, y hormigón con árido RCD a i-Slab · iPath.'], ['Las fábricas hacen el barrio', 'Tablero, bloque A1, placa J y pieza iPath llegan a obra con su pasaporte; los robots montan en seco.'],
         ['Y el barrio vuelve al centro de gestión', 'Al final de su vida, cada casa se desmonta: sus piezas vuelven al banco o, si no sirven, a escama y árido.'], ['Un metabolismo, no una cadena', 'Residuo → centro de gestión → fábricas → casas → banco → centro de gestión. El mismo material, otra vez.']];
       lower('Capítulo 14 · Territorio circular', TT[paso][0], TT[paso][1], 'hip');
       const N2 = FIN.NODOS, L = { cgm: { p: N2.cgm.clone().setY(12), t: 'Centro de gestión', d: 'todo entra en bruto' }, tablero: { p: N2.tablero.clone().setY(9), t: 'PLASTICPeople', d: 'tablero' }, plaex: { p: N2.plaex.clone().setY(9), t: 'PLAEX', d: 'bloque A1' },
@@ -655,7 +736,7 @@
     const D = CC.datos;
     return [[N.MODELOS.length, 'Modelos Nanca traducidos', 'Basic, Line, Natura, My Way y diez de tipologías, familias, tendencias y culturas'], [D.COMP.length, 'Componentes en catálogo', 'i-Slab, PLAEX, PLASTICPeople, acero, madera, escaleras y exteriores D-con'],
       [Object.keys(D.MAT).length, 'Materiales con huella', 'cian documentado · ámbar hipótesis, incluida la pala GFRP y el árido RCD'], ['4', 'Sistemas por modelo', 'D-constructiOn, PLAEX, entramado de acero y mix plástico–madera'],
-      ['24/7', 'Robótica multiagente', 'R-COL en el anillo, pórtico, grúa y cuadrilla en turno; colisiones comprobadas pieza a pieza'], ['0', 'Interferencias', 'resolvedor de encuentros y auditoría en los catorce modelos'],
+      ['24/7', 'Robótica multiagente', 'R-COL en el anillo, dos R-GRU araña, grúa móvil y cuadrilla en turno; holgura de pluma calculada pieza a pieza'], ['0', 'Interferencias', 'resolvedor de encuentros y auditoría en los catorce modelos'],
       ['3', 'Corrientes de residuo', 'plástico, RCD y palas: balance, Sankey y escala por vivienda'], ['100 %', 'Local', 'sin red, desde file://; el núcleo es el mismo que la plataforma']];
   }
 
@@ -704,11 +785,12 @@
   const pasos = [{ txt: 'Horneando el cielo físico y los entornos de luz…', fn: hornearEntornos }].concat(IDS.map(id => ({ txt: `Traduciendo y generando ${N.modelo(id).nombre}…`, fn: () => generar(id) })));
   pasos.push({ txt: 'Preparando la obra robotizada y las partículas…', fn: () => { prepararObra(); muestrearCasa(DATA['nanca-basic'].casa); } });
   pasos.push({ txt: 'Hiperconsumo: ocho puntos de generación de residuo en una ciudad de noche…', fn: () => { CONS = TR.consumo({ escena }); } });
-  pasos.push({ txt: 'La casa en residuo: sillas, botellas, pajitas y balas a escala real; montones por lluvia…', fn: () => { E = TR.escala({ escena, D: NAT() }); } });
+  pasos.push({ txt: 'La casa en residuo: sillas, botellas, vasos y balas a escala real; montones por lluvia…', fn: () => { E = TR.escala({ escena, D: NAT() }); } });
   pasos.push({ txt: 'Centro de gestión: báscula, dos vuelcos con física, triaje, granza y árido…', fn: () => { MOD.cgm = TR.cgm({ escena }); } });
   pasos.push({ txt: 'PLASTICPeople: dosificado, prensas y canteado…', fn: () => { MOD.tablero = TR.tablero({ escena }); } });
   pasos.push({ txt: 'PLAEX: IMIX8, MATEx, escáner de entrada y Brick&Panel…', fn: () => { MOD.plaex = TR.plaex({ escena }); } });
   pasos.push({ txt: 'i-Slab: mesa de molde, hormigonado y curado…', fn: () => { MOD.islab = TR.islab({ escena }); } });
+  pasos.push({ txt: 'Hub integral: PLASTICPeople, PLAEX e i-Slab · iPath junto al gestor…', fn: () => { prepararHub(); } });
   pasos.push({ txt: 'Segunda Basic para el banco (dos casas con las piezas de una)…', fn: () => { generar('nanca-basic', 'nanca-basic', COPIA); } });
   pasos.push({ txt: 'Banco de materiales y territorio circular…', fn: () => { prepararFinal(); TERR = TR.territorio({ escena, NODOS: FIN.NODOS }); } });
   pasos.push({ txt: 'Compilando sombreadores…', fn: () => { R.compile(escena, cam); } });
@@ -731,6 +813,7 @@
   window.TRAILER._act = (tt) => actualizar(tt, 0.016); // diagnóstico: solo el guion (CPU)
   window.TRAILER._datos = () => DATA; // diagnóstico: modelos generados
   window.TRAILER._obra = () => OBRA; /* diagnóstico: robots y listas de montaje */
+  window.TRAILER._mod = () => MOD; /* diagnóstico: módulos industriales */
   window.TRAILER.medir = (tt, n = 20) => { const gl = R.getContext(); ir(tt); actualizar(t, 0.016); post.render(escena, cam, { tiempo: 0 }); gl.finish(); const t0 = performance.now();
     for (let i = 0; i < n; i++) { const r = actualizar(t + i * 0.05, 0.05); cam.position.copy(deseo.p); cam.lookAt(deseo.o); post.render(escena, cam, { umbral: r.pp.umbral, bloom: r.amb.bloom, exposicion: r.amb.exp, tiempo: i, fundido: 0 }); }
     gl.finish(); return +((performance.now() - t0) / n).toFixed(1); };

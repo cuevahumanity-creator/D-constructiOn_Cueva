@@ -1,7 +1,7 @@
 /* D-constructiOn · tráiler · «la casa en residuo» y «de cosas a casa» (CC 3.7: montones por lluvia de objetos).
    Escala real: el plástico que desvía la casa Natura traducida (balance D-con del núcleo) convertido en objetos cotidianos
    con masas unitarias declaradas ◇, primero esparcidos por el paisaje (todas las sillas, una a una, instanciadas) y luego
-   en volumen aparente (montones de botellas y de pajitas con talud natural, balas prensadas apiladas) junto a la casa.
+   en volumen aparente (montones de botellas y de vasos desechables de forma natural, balas prensadas apiladas) junto a la casa.
    Después, la transformación: los objetos giran en remolino, se trituran en escamas y las escamas construyen la casa. */
 (function (root) {
   'use strict';
@@ -15,7 +15,7 @@
     const kg = D.bal.plastico, U = OB.UNIDAD, DEN = OB.DENSIDAD;
     const b = D.box, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, rCasa = Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2;
     g.position.set(cx, 0, cz); const yT = D.casa.yTerreno != null ? D.casa.yTerreno : -0.18;
-    const cifras = { kg, sillas: kg * 1000 / U.silla.g, botellas: kg * 1000 / U.botella.g, pajitas: kg * 1000 / U.pajita.g, vBot: kg / DEN.botella, vPaj: kg / DEN.pajita, vBala: kg / DEN.bala, masaBala: 1.1 * 0.75 * 0.95 * DEN.bala };
+    const cifras = { kg, sillas: kg * 1000 / U.silla.g, botellas: kg * 1000 / U.botella.g, vasos: kg * 1000 / U.vaso.g, vBot: kg / DEN.botella, vVas: kg / DEN.vaso, vBala: kg / DEN.bala, masaBala: 1.1 * 0.75 * 0.95 * DEN.bala };
     cifras.balas = Math.ceil(kg / cifras.masaBala);
 
     // ---------- 1 · sillas esparcidas (todas) ----------
@@ -36,7 +36,7 @@
     }
     function hundirSillas(k) { sillasC.position.y = sillasL.position.y = -k * 1.2; sillasC.visible = sillasL.visible = k < 0.999; }
 
-    // ---------- 2 · montones con talud (botellas y pajitas) ----------
+    // ---------- 2 · montones con talud (botellas y vasos) ----------
     const tan = Math.tan(TALUD), radioMonton = (V) => Math.cbrt(3 * V / (Math.PI * tan));
     function monton(V, xC, zC, geo, mat, pal, nSup, colorInt, semilla) {
       const r = radioMonton(V), h = r * tan, gm = new T.Group(); gm.position.set(xC, yT, zC); g.add(gm);
@@ -53,14 +53,15 @@
       im.instanceMatrix.needsUpdate = true; im.castShadow = false; gm.add(im);
       gm.userData = { r, h, nuc, im }; return gm;
     }
-    const geoBot = OB.botella(), geoPaj = OB.pajita();
+    const geoBot = OB.botella(), geoVas = OB.vaso();
     // CC 3.7: los montones se forman por lluvia real (K.montonLluvia): cada objeto cae, toca el talud y se queda; los primeros
     // quedan enterrados. Mismo volumen aparente y mismo talud que antes.
-    const lluvioso = (V, xC, zC, geo, mat, pal, n, colorInt, semilla) => { const r = radioMonton(V), h = r * tan, gm = TR.kit.montonLluvia({ r, h, capas: [{ geo, mat, pal, n }], nucleo: colorInt, semilla, altura: Math.max(18, h * 2.4), deriva: r * 0.6, dk: 0.26, chorro: Math.max(1.2, r * 0.24), lluvia: 0.3 }); gm.position.set(xC, yT, zC); g.add(gm); gm.visible = false; return gm; };
-    const MB = lluvioso(cifras.vBot, rCasa + radioMonton(cifras.vBot) + 6, -2, geoBot, M.pet, OB.PALETA.botella, 11000, 0x9fc6d6, 5);
-    const MP = lluvioso(cifras.vPaj, -(rCasa + radioMonton(cifras.vPaj) + 6), 4, geoPaj, M.pajita, OB.PALETA.pajita, 18000, 0xd9cfc4, 7);
+    // CC 4.0: forma natural (lóbulos de vertido, cresta redondeada, pie tendido) con el mismo volumen aparente del dato
+    const lluvioso = (V, lado, zC, geo, mat, pal, n, colorInt, semilla) => { const r = radioMonton(V), h = r * tan, gm = TR.kit.montonLluvia({ r, h, capas: [{ geo, mat, pal, n }], nucleo: colorInt, semilla, altura: Math.max(18, h * 2.4), dk: 0.26, chorro: Math.max(1.2, r * 0.2), lluvia: 0.3, lobulos: 4 }); gm.position.set(lado * (rCasa + gm.userData.r + 5), yT, zC); g.add(gm); gm.visible = false; return gm; };
+    const MB = lluvioso(cifras.vBot, 1, -2, geoBot, M.pet, OB.PALETA.botella, 11000, 0x9fc6d6, 5);
+    const MP = lluvioso(cifras.vVas, -1, 4, geoVas, M.vaso, OB.PALETA.vaso, 16000, 0xe2ddd3, 7);
     // lluvia de primer plano alrededor de la cámara: los objetos caen, rebotan y quedan en la hierba (la potencia está cerca)
-    const lluviaB = FX.emisor({ n: 2200, geo: geoBot, colores: OB.PALETA.botella.concat(['#2f7fd0', '#1f9e6a', '#e8e8e8']), rugosidad: 0.12, semilla: 41 }), lluviaP = FX.emisor({ n: 2800, geo: geoPaj, colores: ['#ffffff', '#ff8a8a', '#8ad08a', '#8ab4ff', '#f2c14e'], semilla: 43 });
+    const lluviaB = FX.emisor({ n: 2200, geo: geoBot, colores: OB.PALETA.botella.concat(['#2f7fd0', '#1f9e6a', '#e8e8e8']), rugosidad: 0.12, semilla: 41 }), lluviaP = FX.emisor({ n: 2400, geo: geoVas, colores: OB.PALETA.vaso, rugosidad: 0.3, semilla: 43 });
     g.add(lluviaB, lluviaP);
     function crecer(Mn, k, t) { Mn.visible = k > 0.001; if (Mn.visible) Mn.pintar(k, t || 0); }
 

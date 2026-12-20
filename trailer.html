@@ -54,10 +54,14 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
 #titulo p.v { opacity: 1; }
 #titulo .trio { margin-top: 26px; display: flex; gap: 14px; justify-content: center; opacity: 0; transition: opacity 1.2s .6s; } #titulo .trio.v { opacity: 1; }
 .trio i { font: 600 11px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; padding: 8px 12px; border: 1px solid currentColor; font-style: normal; }
-#lower { left: 0; bottom: 84px; padding: 22px 34px 26px; max-width: min(700px, 86vw); background: linear-gradient(90deg, rgba(2,4,8,.66) 0%, rgba(2,4,8,.38) 70%, transparent 100%); }
+#lower { left: 0; bottom: 84px; padding: 18px 30px 22px; max-width: min(620px, 80vw); background: linear-gradient(90deg, rgba(2,4,8,.66) 0%, rgba(2,4,8,.38) 70%, transparent 100%); }
 #lower:empty { display: none; }
+/* CC 4.0 · modo cine en la apertura: titular corto, sin fichas ni ficha de capítulo, texto compacto abajo a la izquierda */
+body.cine #hx .chips, body.cine #capnum { display: none; } body.cine #hx h1 { font-size: clamp(22px, 2.3vw, 36px); margin: 6px 0 0; }
+body.cine #lower { bottom: 74px; padding: 14px 26px 16px; max-width: min(500px, 72vw); background: linear-gradient(90deg, rgba(2,4,8,.55) 0%, rgba(2,4,8,.25) 75%, transparent 100%); }
+body.cine #lower h2 { font-size: clamp(20px, 2vw, 30px); margin: 6px 0 4px; } body.cine #lower p { font-size: 13px; max-width: 440px; } body.cine #lower .k b { font-size: 15px; }
 #lower .k { font: 500 13px/1 var(--mono); letter-spacing: .02em; color: #8fa3a8; } #lower .k b { font: 700 20px/1 var(--mono); color: var(--lima); } #lower .fu { display: inline-block; margin: 10px 0 0 8px; font: 400 10.5px/1 var(--mono); color: #8fa3a8; }
-#lower h2 { margin: 10px 0 8px; font: 800 clamp(26px, 3.2vw, 46px)/1.02 var(--display); letter-spacing: -.02em; }
+#lower h2 { margin: 10px 0 8px; font: 800 clamp(24px, 2.7vw, 40px)/1.02 var(--display); letter-spacing: -.02em; }
 #lower p { margin: 0; color: #c9dde1; font-size: clamp(13.5px, 1.15vw, 16.5px); max-width: 560px; }
 #lower .ev { display: inline-block; margin-top: 10px; font: 600 10.5px/1 var(--sans); letter-spacing: .12em; padding: 5px 8px; border: 1px solid var(--sim); color: var(--sim); text-transform: uppercase; }
 #lower .ev.doc { border-color: var(--real); color: var(--real); }
@@ -147,7 +151,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
   <div class="ctl"><button id="bVel" title="Velocidad">1×</button><button id="bCam" title="Cámara libre (C)">Cámara</button><button id="bSon" title="Sonido generativo (M)">Sonido</button><button id="bFull" title="Pantalla completa (F)">⛶</button></div></div>
 <div id="inicio">
   <h1><b class="dc-marca inv">D-constructi<img class="dc-o" src="recursos/marcas/cueva-o.svg" alt="O">n</b></h1>
-  <p>Tráiler navegable en cuatro actos. El residuo: de dónde sale en una ciudad que usa y tira, y la casa a escala real en sillas, botellas y pajitas que llueven. La industria: el centro de gestión donde todo llega en bruto, también para las palas eólicas, y las fábricas PLASTICPeople (prensas de diez huecos), PLAEX e i-Slab/iPath. La casa: sistema y automontaje robótico 24/7 sobre un anillo iPath. El ciclo: banco de materiales, las mismas piezas en otra casa y el territorio circular. Todo se genera ahora, en este equipo, con el mismo núcleo de cálculo.</p>
+  <p>Tráiler navegable en cuatro actos. El residuo: de dónde sale en una ciudad que usa y tira, y la casa a escala real en sillas, botellas y vasos que llueven. La industria: el centro de gestión donde todo llega en bruto, también el RCD y las palas eólicas, convertido en hub integral con sus fábricas al lado: PLASTICPeople (prensas de diez huecos), PLAEX e i-Slab/iPath. La casa: sistema y automontaje robótico 24/7 sobre un anillo iPath, con R-COL y minigrúas araña. El ciclo: banco de materiales, las mismas piezas en otra casa y el territorio circular. Todo se genera ahora, en este equipo, con el mismo núcleo de cálculo.</p>
   <div id="carga"><i></i></div><div id="cargaTxt">Preparando…</div>
   <div class="bot"><button class="btn pri" id="bEmpezar" disabled>▶ Reproducir</button><a class="btn" href="plataforma.html#inicio">Ir a la plataforma</a></div>
   <div id="atajos"><kbd>Espacio</kbd> pausa · <kbd>←</kbd><kbd>→</kbd> capítulos · <kbd>1</kbd>–<kbd>0</kbd> ir a capítulo · arrastra para mirar alrededor · <kbd>C</kbd> cámara · <kbd>M</kbd> sonido · <kbd>F</kbd> pantalla completa</div></div>

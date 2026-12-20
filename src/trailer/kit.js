@@ -42,7 +42,7 @@
     caja(L, 0.04, ancho, new T.MeshStandardMaterial({ map: tex, roughness: 0.85 }), L / 2, 0, 0, piv);
     [-1, 1].forEach(s => caja(L + 0.1, 0.16, 0.05, o.color || Mt.gris, L / 2, -0.02, s * (ancho / 2 + 0.03), piv));
     if (o.faldon) [-1, 1].forEach(s => caja(L, 0.28, 0.03, Mt.goma, L / 2, 0.14, s * (ancho / 2 - 0.02), piv));
-    for (let x = 0.3; x < L; x += 1.6) { const pt = new T.Vector3(x * Math.cos(ang), x * Math.sin(ang), 0); const h = A.y + pt.y; if (h > 0.25) [-1, 1].forEach(s => { const q = caja(0.06, h, 0.06, Mt.gris, 0, 0, 0, g); const w = new T.Vector3(x, 0, s * ancho / 2).applyEuler(piv.rotation).add(A); q.position.set(w.x, h / 2 - 0.02, w.z); }); }
+    for (let x = 0.3; x < L && o.patas !== false; x += 1.6) { const pt = new T.Vector3(x * Math.cos(ang), x * Math.sin(ang), 0); const h = A.y + pt.y; if (h > 0.25) [-1, 1].forEach(s => { const q = caja(0.06, h, 0.06, Mt.gris, 0, 0, 0, g); const w = new T.Vector3(x, 0, s * ancho / 2).applyEuler(piv.rotation).add(A); q.position.set(w.x, h / 2 - 0.02, w.z); }); }
     g.userData = { tex, L, A, B, dir: d.clone().normalize() }; g.mover = (t, v) => { tex.offset.x = -t * v / 0.5; }; g.punto = (s, out = new T.Vector3()) => out.copy(A).addScaledVector(g.userData.dir, s); return g;
   };
   // ---------- operario con chaleco de alta visibilidad, casco y extremidades animables ----------

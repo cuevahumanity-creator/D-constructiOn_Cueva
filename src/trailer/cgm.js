@@ -1,11 +1,12 @@
-/* D-constructiOn · tráiler · centro de gestión de residuos (CC 3.7: maniobras sin pilares, trómel sobre su eje, línea de palas).
+/* D-constructiOn · tráiler · centro de gestión de residuos (CC 3.7: maniobras sin pilares, trómel sobre su eje, línea de palas · CC 4.0: RCD, hormigón y hub).
    Todo llega en bruto y sale en formato de fábrica. Proceso tipo gestor autorizado (operación del piloto CUEVA Waste
    Manager con CGM ◇): báscula con arco RFID y documento de identificación por código LER → playa de descarga con dos
    camiones que vuelcan por física (RCD mixto y plástico mixto; sólidos rígidos horneados al cargar, en el marco del
    camión parado) → pulpo con cinemática de dos segmentos que alimenta la tolva → alimentador de placas → trómel → separador
    magnético (overband) → separador óptico NIR con soplado → cabina de triaje manual → búnkeres por fracción → prensa
-   embaladora (balas por polímero) → línea de granza (triturado, lavado, extrusión, filtro, corte en cabeza) → línea de RCD
-   (machacadora, criba, árido por fracciones) → expedición a PLASTICPeople, PLAEX e i-Slab.
+   embaladora (balas por polímero) → línea de granza (triturado, lavado, extrusión, filtro, corte en cabeza) → planta de RCD en
+   dos etapas en circuito cerrado y planta de hormigón al lado (CC 4.0) → hub integral: PLASTICPeople, PLAEX e i-Slab · iPath
+   pegados al gestor y unidos por galerías cubiertas.
    Porcentajes, masas y tiempos ilustrativos ◇; códigos LER y operaciones R según la normativa citada (dato documentado). */
 (function (root) {
   'use strict';
@@ -141,13 +142,152 @@
     return { g: Lp, pintar, KP, trit, sierra, BLX, BLZ };
   }
 
+  // ---------- planta de RCD (CC 4.0): machaqueo en dos etapas en circuito cerrado y planta de hormigón al lado ----------
+  // Alimentador vibrante con precribador (grizzly) → machacadora de mandíbulas → cinta 1 con overband (ferralla) y cabina de triaje
+  // (madera, plástico, yeso) → molino de impactos → cinta 2 → criba vibrante de tres pisos → cintas radiales a 0/6, 6/12 y 12/20;
+  // el rechazo grueso vuelve al molino por la cinta 3. Al lado, la planta de hormigón: tolvas de árido reciclado, cinta de pesaje,
+  // cinta a la torre, dos silos de cemento con sinfín, agua y dosificador de fibra de acero de neumático, amasadora de doble eje y
+  // cuba que lleva el hormigón a la prefabricadora i-Slab · iPath. Disposición y proporciones: de proyecto ◇.
+  function plantaRCD(g, Mt) {
+    const amar = K.mS(0xf2b705, { roughness: 0.42, metalness: 0.25 }), azul = Mt.azul, Dm = K.matsD(), dummy = new T.Object3D(), PR = OB.PALETA.rcd, ico = new T.IcosahedronGeometry(0.5, 0);
+    const patas = (x, z, w, d, h, m = Mt.gris) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => caja(0.24, h, 0.24, m, x + a * w / 2, h / 2, z + b * d / 2, g));
+    const cartel = (txt, sub, col, x, y, z, w = 3.2, rot = 0) => { const p = K.panelLED(w, w * 0.22, 384); p.escribir([txt, sub], col); p.position.set(x, y, z); p.rotation.y = rot; g.add(p); return p; };
+    caja(34, 0.06, 46, K.mS(0xffffff, { roughness: 0.97, map: OB.tex.tierra(10) }), 64, 0.02, -8, g).castShadow = false; // explanada de áridos
+    // 1 · alimentador con precribador
+    const FX0 = 53, FZ0 = -27; patas(FX0, FZ0, 2.6, 1.8, 2.5); const tolF = K.tolva([1.3, 0.8], [2.8, 2.2], 1.6, K.mS(0xf2b705, { side: T.DoubleSide, roughness: 0.5, metalness: 0.25 })); tolF.position.set(FX0, 2.6, FZ0); g.add(tolF);
+    const bandeja = new T.Group(); bandeja.position.set(FX0 + 1.6, 2.45, FZ0); g.add(bandeja); caja(3.0, 0.16, 1.5, Mt.oscuro, 0, 0, 0, bandeja); for (let i = 0; i < 8; i++) caja(2.8, 0.05, 0.05, Mt.acero, 0, 0.1, -0.6 + i * 0.17, bandeja);
+    cartel('PLANTA RCD', 'machaqueo en dos etapas', '#E8894A', FX0, 6.2, FZ0 - 1.6, 4.6);
+    // 2 · machacadora de mandíbulas (primaria)
+    const JX = 57, jaw = new T.Group(); jaw.position.set(JX, 0, FZ0); g.add(jaw); caja(3.0, 1.2, 2.8, Mt.gris, 0, 0.6, 0, jaw); caja(2.6, 2.0, 2.2, amar, 0, 2.2, 0, jaw);
+    [-1, 1].forEach(s2 => caja(2.2, 2.0, 0.2, amar, 0.2, 2.6, s2 * 1.2, jaw)); const movJ = new T.Group(); movJ.position.set(-0.5, 3.6, 0); jaw.add(movJ); caja(0.35, 2.0, 2.0, Mt.acero, 0, -1.0, 0, movJ).rotation.z = -0.2;
+    const volJ = [-1, 1].map(s2 => { const v = cil(0.95, 0.95, 0.22, Mt.oscuro, -0.4, 3.2, s2 * 1.5, jaw, 28); v.rotation.x = Math.PI / 2; return v; }); K.motor(jaw, 1.3, 1.25, 1.9, 0, 1.0);
+    // 3 · cinta 1 (sube hacia +z) con overband y cabina de triaje manual
+    const c1 = K.cinta([JX, 0.75, FZ0 + 1.6], [JX, 4.7, FZ0 + 10.6], 1.0, g, { faldon: true, color: azul }), yC1 = (z) => 0.75 + (z - (FZ0 + 1.6)) / 9.0 * 3.95;
+    const OVZ = FZ0 + 4.4, ovb = new T.Group(); ovb.position.set(JX, yC1(OVZ) + 0.95, OVZ); g.add(ovb); caja(1.3, 0.6, 1.9, Mt.naranja, 0, 0, 0, ovb); const bandaOv = caja(2.9, 0.06, 1.4, Mt.cinta, 0.7, -0.36, 0, ovb);
+    patas(JX, OVZ, 1.5, 1.9, yC1(OVZ) + 0.7, Mt.gris); caja(1.6, 0.9, 1.2, Mt.rojo, JX + 2.3, 0.45, OVZ, g);
+    const CBZ = FZ0 + 7.4, yCab = yC1(CBZ) - 0.55, cab = new T.Group(); cab.position.set(JX, yCab, CBZ); g.add(cab); caja(3.4, 0.12, 2.6, Mt.gris, 0, 0, 0, cab); caja(3.4, 2.2, 0.06, Mt.vidrio, 0, 1.15, 1.3, cab); caja(3.4, 2.2, 0.06, Mt.vidrio, 0, 1.15, -1.3, cab); caja(0.06, 2.2, 2.6, Mt.vidrio, 1.7, 1.15, 0, cab); caja(0.06, 2.2, 2.6, Mt.vidrio, -1.7, 1.15, 0, cab); caja(3.6, 0.14, 2.8, Mt.blanco, 0, 2.3, 0, cab);
+    patas(JX, CBZ, 3.2, 2.4, yCab, Mt.gris); const opsC = [-1, 1].map((s2, i) => { const o = K.operario(i ? 0xc6f432 : 0xf59e0b); o.position.set(s2 * 1.05, 0.06, 0); o.rotation.y = s2 > 0 ? Math.PI : 0; cab.add(o); return o; });
+    [[-2.6, 0xa57a4e], [2.6, 0x2f5f9e]].forEach(([dx, c]) => caja(1.5, 1.0, 1.5, K.mS(c, { roughness: 0.8 }), JX + dx, 0.5, CBZ, g)); // madera · plástico
+    // 4 · molino de impactos (secundario)
+    const IZ = FZ0 + 13, imp = new T.Group(); imp.position.set(JX, 0, IZ); g.add(imp); caja(3.0, 1.2, 2.8, Mt.gris, 0, 0.6, 0, imp); caja(2.6, 2.2, 2.4, amar, 0, 2.3, 0, imp); const rotorI = cil(0.9, 0.9, 2.5, Mt.oscuro, 0, 2.3, 0, imp, 24); rotorI.rotation.x = Math.PI / 2;
+    const tolI = K.tolva([0.8, 0.8], [1.5, 1.4], 1.1, K.mS(0xf2b705, { side: T.DoubleSide, roughness: 0.5 })); tolI.position.set(0, 3.4, 0); imp.add(tolI); K.motor(imp, 1.3, 1.25, -1.9, 0, 1.0);
+    // 5 · cinta 2 hasta la criba (sube hacia +x)
+    const SX = 66.6, SZ = IZ + 3, c2 = K.cinta([JX + 1.5, 0.75, IZ], [SX - 2.4, 6.0, SZ], 1.0, g, { color: azul });
+    // 6 · criba vibrante de tres pisos sobre bastidor
+    patas(SX, SZ, 4.0, 2.6, 5.2, Mt.verde); const criba = new T.Group(); criba.position.set(SX, 5.6, SZ); criba.rotation.z = -0.22; g.add(criba);
+    [0, 1, 2].forEach(k => caja(4.4, 0.08, 2.1, K.mS(0x3a3f45, { roughness: 0.6, metalness: 0.5 }), 0, 0.25 - k * 0.32, 0, criba)); [-1, 1].forEach(s2 => caja(4.6, 1.0, 0.08, Mt.verde, 0, 0, s2 * 1.1, criba)); K.motor(g, SX - 1, 6.4, SZ + 1.6, 0, 0.9);
+    cartel('Criba de 3 pisos', '0/6 · 6/12 · 12/20 · rechazo', '#E8894A', SX, 8.2, SZ - 1.5, 3.4);
+    // 7 · cintas radiales y acopios de forma natural; 8 · retorno del rechazo grueso al molino (circuito cerrado)
+    const FR = [['0/6', [SX - 0.6, 3.7, SZ - 1.0], [SX + 4.5, 6.4, SZ - 9.0], '#b9b1a4'], ['6/12', [SX + 0.6, 3.9, SZ], [SX + 7.4, 6.4, SZ], '#a8a093'], ['12/20', [SX + 1.6, 4.1, SZ + 1.0], [SX + 5.0, 6.4, SZ + 8.0], '#968f84']];
+    const radiales = FR.map(([n, a, b2, col], k) => { const c = K.cinta(a, b2, 0.8, g, { color: Mt.gris }), d = new T.Vector3(b2[0] - a[0], 0, b2[2] - a[2]).normalize(), px = b2[0] + d.x * 1.2, pz = b2[2] + d.z * 1.2;
+      const F = K.formaMonton({ r: 4.2, h: 2.7, semilla: 60 + k, lobulos: 2 }), m = new T.Mesh(F.geo, K.mS(col, { roughness: 1, map: OB.tex.tierra(4) })); m.position.set(px, 0, pz); m.castShadow = m.receiveShadow = true; g.add(m);
+      cartel('Árido ' + n, 'mm · RCD reciclado', '#E8894A', px, 5.2, pz + (k === 1 ? 0 : 0), 2.2, -Math.atan2(d.z, d.x) - Math.PI / 2);
+      const e = FX.emisor({ n: 320, geo: ico, colores: PR, semilla: 90 + k }); g.add(e); const fl = FX.flujo({ n: 200, puntos: [[a[0], a[1] + 0.12, a[2]], [b2[0], b2[1] + 0.12, b2[2]]], vel: 1.6, ancho: 0.5, alto: 0.04, escala: 0.07, geo: ico, colores: PR }); g.add(fl);
+      return { c, m, e, fl, b: b2, d }; });
+    const c3 = K.cinta([SX + 2.3, 4.7, SZ - 1.3], [JX + 0.9, 5.0, IZ - 0.4], 0.7, g, { color: Mt.naranja });
+    cartel('Retorno al molino', 'circuito cerrado', '#f2c14e', (SX + JX) / 2 + 1, 6.6, SZ - 2.6, 2.6);
+    // flujos de material sobre las cintas y caídas en los trasvases
+    const flC1 = FX.flujo({ n: 420, puntos: [[JX, 0.88, FZ0 + 1.8], [JX, 4.82, FZ0 + 10.4]], vel: 1.5, ancho: 0.7, alto: 0.08, escala: 0.11, geo: ico, colores: PR.concat(['#a57a4e', '#6b4a36']) }); g.add(flC1);
+    const flC2 = FX.flujo({ n: 380, puntos: [[JX + 1.6, 0.88, IZ], [SX - 2.5, 6.12, SZ]], vel: 1.6, ancho: 0.7, alto: 0.06, escala: 0.08, geo: ico, colores: PR }); g.add(flC2);
+    const flC3 = FX.flujo({ n: 160, puntos: [[SX + 2.2, 4.84, SZ - 1.3], [JX + 1.0, 5.14, IZ - 0.4]], vel: 1.2, ancho: 0.4, alto: 0.06, escala: 0.12, geo: ico, colores: PR }); g.add(flC3);
+    const caeJ = FX.emisor({ n: 260, geo: ico, colores: PR, semilla: 81 }), caeI = FX.emisor({ n: 220, geo: ico, colores: PR, semilla: 82 }), ferra = FX.emisor({ n: 80, geo: new T.CylinderGeometry(0.02, 0.02, 1, 4), colores: ['#6b4a36', '#5a3e2c'], semilla: 83 }), polvo = K.nube(220, 0xd8d0c2, 0.12, 84);
+    g.add(caeJ, caeI, ferra, polvo);
+    // ---------- planta de hormigón: tolvas, cinta de pesaje, cinta a la torre, silos, amasadora y cuba ----------
+    const BZ0 = 0.4, bins = ['0/6 RCD', '6/12 RCD', '12/20 RCD', 'Arena 0/4'].map((n, k) => { const x = 54 + k * 3.2; patas(x, BZ0, 2.4, 2.2, 1.7, Mt.azul); const tv = K.tolva([0.5, 0.5], [1.45, 1.35], 1.6, K.mS(0x1f6fb3, { side: T.DoubleSide, roughness: 0.5, metalness: 0.3 })); tv.position.set(x, 1.7, BZ0); g.add(tv);
+      const ar = new T.Mesh(new T.ConeGeometry(1.2, 0.5, 20), K.mS(k === 3 ? 0xd9c49a : ['#b9b1a4', '#a8a093', '#968f84'][k], { roughness: 1, map: OB.tex.tierra(3) })); ar.position.set(x, 3.3, BZ0); g.add(ar); cartel(n, 'tolva de árido', k === 3 ? '#f2c14e' : '#E8894A', x, 4.3, BZ0 - 1.5, 2.1); return ar; });
+    const cPes = K.cinta([52.4, 1.2, BZ0], [65.6, 1.2, BZ0], 0.8, g, { color: Mt.gris }), TX0 = 71, TZ0 = 6.6, c5 = K.cinta([65.6, 1.2, BZ0], [TX0 - 1.8, 6.9, TZ0 - 0.9], 0.8, g, { color: azul, faldon: true });
+    const torre = new T.Group(); torre.position.set(TX0, 0, TZ0); g.add(torre); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => caja(0.3, 9.4, 0.3, Mt.blanco, a * 2, 4.7, b * 2, torre)); caja(4.5, 0.2, 4.5, Mt.gris, 0, 6.2, 0, torre); caja(4.5, 0.2, 4.5, Mt.blanco, 0, 9.4, 0, torre);
+    [-1, 1].forEach(s2 => caja(4.3, 3.0, 0.06, Mt.chapa, 0, 7.8, s2 * 2.1, torre)); caja(0.06, 3.0, 4.3, Mt.chapa, 2.1, 7.8, 0, torre);
+    caja(2.6, 1.3, 1.6, Mt.gris, 0, 6.95, 0, torre); const ejesA = [-0.38, 0.38].map(z => { const e = cil(0.12, 0.12, 3.0, Mt.inox, 0, 6.95, z, torre, 12); e.rotation.z = Math.PI / 2; return e; });
+    const bocaA = cil(0.45, 0.25, 1.6, Mt.gris, 0, 5.3, 0, torre, 14); K.barandilla(torre, [[-2.2, 2.2], [2.2, 2.2]], 6.3); cartel('Planta de hormigón', 'árido RCD · fibra de neumático', '#c6f432', TX0, 10.6, TZ0 + 2.4, 4.4);
+    const silos = [3.0, 7.9].map(z => { const sg = new T.Group(); sg.position.set(76, 0, z); g.add(sg); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => caja(0.2, 3.0, 0.2, Mt.gris, a * 1.0, 1.5, b * 1.0, sg)); cil(0.3, 1.4, 2.2, Mt.blanco, 0, 4.1, 0, sg, 24); cil(1.4, 1.4, 9.5, Mt.blanco, 0, 9.95, 0, sg, 24); cil(1.45, 1.45, 0.3, Mt.gris, 0, 14.8, 0, sg, 24);
+      const sf = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 1, 10), Mt.gris); g.add(sf); K.entre(sf, new T.Vector3(75.4, 3.4, z), new T.Vector3(TX0 + 1.0, 7.6, TZ0 + (z - TZ0) * 0.25)); return sg; });
+    cartel('Cemento', 'silos · sinfín', '#e9eef2', 76, 15.6, 5.4, 2.4);
+    const agua = cil(0.9, 0.9, 2.0, Mt.inox, 67.6, 1.0, 10.0, g, 18); const fibra = new T.Group(); fibra.position.set(TX0 - 1.2, 6.3, TZ0 - 1.4); g.add(fibra); const tvF = K.tolva([0.25, 0.25], [0.6, 0.6], 0.7, K.mS(0x56dce6, { side: T.DoubleSide })); fibra.add(tvF); caja(0.9, 0.5, 0.7, Mt.oscuro, 0, -0.2, 0, fibra);
+    cartel('Fibra de neumático', 'acero reciclado · dosificador', '#56DCE6', TX0 - 3.2, 8.4, TZ0 - 2.4, 2.8);
+    const flPes = FX.flujo({ n: 260, puntos: [[52.6, 1.32, BZ0], [65.4, 1.32, BZ0]], vel: 1.4, ancho: 0.5, alto: 0.05, escala: 0.06, geo: ico, colores: PR.concat(['#d9c49a']) }); g.add(flPes);
+    const fl5 = FX.flujo({ n: 300, puntos: [[65.8, 1.34, BZ0], [TX0 - 1.9, 7.02, TZ0 - 0.9]], vel: 1.5, ancho: 0.5, alto: 0.05, escala: 0.06, geo: ico, colores: PR.concat(['#d9c49a']) }); g.add(fl5);
+    const hormigon = FX.emisor({ n: 260, geo: new T.SphereGeometry(0.5, 6, 4), colores: ['#8f8b84', '#9a958d', '#85817a'], semilla: 86 }); g.add(hormigon);
+    // cuba: carga bajo la torre, sale al vial y cruza a la prefabricadora i-Slab · iPath (calle propia, x = 71)
+    const cuba = K.camion({ color: 0xe8ecef, largo: 8 }); g.add(cuba); const tambor = new T.Group(); tambor.position.set(-1.4, 2.5, 0); cuba.add(tambor); const tb = cil(1.0, 1.15, 4.2, K.mS(0xf2b705, { roughness: 0.45 }), 0, 0, 0, tambor, 18); tb.rotation.z = Math.PI / 2 - 0.18;
+    for (let i = 0; i < 3; i++) { const h = new T.Mesh(new T.TorusGeometry(1.05, 0.04, 4, 20), Mt.oscuro); h.rotation.y = Math.PI / 2; h.position.x = -1.4 + i * 1.4; tambor.add(h); }
+    const RUTA = [[TX0, TZ0], [TX0, 16], [TX0, 30], [TX0, 39]], largoR = 39 - TZ0;
+    // pala cargadora: de los acopios a las tolvas (lado norte de las tolvas)
+    const cargadora = (() => { const c = new T.Group(); g.add(c); const am = K.mS(0xf2b705, { roughness: 0.42, metalness: 0.25 });
+      caja(2.6, 1.2, 2.0, am, -1.4, 1.5, 0, c); caja(0.5, 1.0, 2.1, Mt.oscuro, -2.8, 1.4, 0, c); caja(1.6, 0.25, 2.2, am, -1.3, 2.2, 0, c);
+      const cb = new T.Group(); cb.position.set(-0.3, 2.3, 0); c.add(cb); caja(1.35, 1.55, 1.5, am, 0, 0.78, 0, cb); caja(1.37, 1.0, 1.52, Mt.cristal, 0.05, 0.95, 0, cb); caja(1.5, 0.1, 1.6, Mt.oscuro, 0, 1.6, 0, cb);
+      caja(1.6, 0.7, 1.4, am, 1.1, 1.2, 0, c); [[-1.5, 1], [-1.5, -1], [1.5, 1], [1.5, -1]].forEach(([x, s2]) => { const r = K.rueda(0.82, 0.55); r.position.set(x, 0.82, s2 * 1.15); c.add(r); });
+      const br = new T.Group(); br.position.set(1.4, 1.7, 0); c.add(br); [-0.7, 0.7].forEach(z => caja(2.6, 0.3, 0.22, am, 1.3, 0, z, br)); const cu = new T.Group(); cu.position.set(2.6, 0, 0); br.add(cu);
+      caja(0.12, 1.0, 2.7, Mt.oscuro, 0.5, -0.3, 0, cu); caja(0.9, 0.1, 2.7, Mt.oscuro, 0.95, -0.8, 0, cu); [-1.33, 1.33].forEach(z => caja(0.9, 0.9, 0.08, Mt.oscuro, 0.85, -0.38, z, cu));
+      const carga = new T.Mesh(new T.SphereGeometry(0.75, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), K.mS(0xa8a093, { roughness: 1, map: OB.tex.tierra(2) })); carga.scale.set(0.7, 0.6, 1.6); carga.position.set(0.85, -0.75, 0); cu.add(carga);
+      c.levantar = (k) => { br.rotation.z = lerp(-0.42, 0.62, k); cu.rotation.z = lerp(0.15, -0.5 * (k > 0.9 ? (k - 0.9) * 10 : 0), k); }; c.carga = carga; return c; })();
+    const bim = [jaw, imp, criba, cab, torre, ovb];
+    const P = (x, y, z) => new T.Vector3(x, y, z);
+    function pintar(TC, t) {
+      const on = TC > 28 ? 1 : 0, kp = 0.45 + 0.55 * sm(cl((TC - 28) / 24));
+      movJ.rotation.z = Math.sin(t * 2 * Math.PI * 4.5) * 0.035; volJ.forEach(v => v.rotation.y = t * 28); rotorI.rotation.y = t * 30; bandeja.position.y = 2.45 + Math.sin(t * 2 * Math.PI * 14) * 0.012; criba.position.y = 5.6 + Math.sin(t * 2 * Math.PI * 16) * 0.015; bandaOv.position.x = 0.7;
+      [c1, c2, c3, cPes, c5].forEach(c => c.mover(t, 1.5)); radiales.forEach(R2 => R2.c.mover(t, 1.4));
+      flC1.pintar(t, {}); flC2.pintar(t, {}); flC3.pintar(t, {}); flPes.pintar(t, {}); fl5.pintar(t, {});
+      caeJ.pintar(t, { origen: [JX, 1.4, FZ0 + 0.6], caja: [1.2, 0.1, 0.4], vel: [0, -0.6, 0.6], disp: [0.3, 0.2, 0.3], g: -9.81, vidaA: 0.35, vidaB: 0.5, tope: 0.8, escala: 0.12, giro: 5 });
+      caeI.pintar(t, { origen: [JX + 0.6, 4.7, IZ - 1.1], caja: [0.5, 0.1, 0.5], vel: [0, -0.8, 0.4], disp: [0.2, 0.2, 0.2], g: -9.81, vidaA: 0.3, vidaB: 0.4, tope: 3.6, escala: 0.1, giro: 6 });
+      ferra.pintar(t, { origen: [JX, yC1(OVZ) + 0.4, OVZ], caja: [0.6, 0.1, 0.6], vel: [1.6, 0.4, 0], disp: [0.3, 0.3, 0.3], g: -9.81, vidaA: 0.6, vidaB: 0.8, tope: 0.9, escala: 0.6, giro: 4, densidad: 0.5 });
+      radiales.forEach((R2, k) => { R2.e.pintar(t, { origen: [R2.b[0] + R2.d.x * 0.5, R2.b[1] - 0.2, R2.b[2] + R2.d.z * 0.5], caja: [0.3, 0.1, 0.3], vel: [R2.d.x * 1.2, -0.2, R2.d.z * 1.2], disp: [0.3, 0.2, 0.3], g: -9.81, vidaA: 1.0, vidaB: 1.2, tope: 0.2, escala: 0.06 + k * 0.025, giro: 4 }); R2.fl.pintar(t, {}); R2.m.scale.setScalar(kp); });
+      polvo.pintar(t, { origen: [JX, 2.2, FZ0], caja: [3, 0.6, 3], vel: [0.3, 0.5, 0.2], disp: [0.5, 0.3, 0.5], g: 0.05, vidaA: 2.5, vidaB: 3.5, escala: 0.9, crece: 0.9, giro: 0.4 });
+      opsC.forEach((o, i) => o.pose('triar', t * 0.9 + i * 0.4)); ejesA.forEach((e, i) => e.rotation.x = (i ? 1 : -1) * t * 6);
+      // pala cargadora: acopio 12/20 ↔ tolvas (ida, carga, vuelta, vierte)
+      { const cc = (t % 12) / 12, ida = cc < 0.5, k = ida ? sm(cc / 0.5) : sm((cc - 0.5) / 0.5), xA = 70, xB = 57.5 + Math.floor(t / 12) % 3 * 3.2, x = ida ? lerp(xA, xB, k) : lerp(xB, xA, k);
+        cargadora.position.set(x, 0, BZ0 - 3.6); cargadora.rotation.y = ida ? Math.PI : 0; cargadora.levantar(ida ? cl((k - 0.55) / 0.45) : 0.1); cargadora.carga.visible = ida; }
+      // cuba: carga (0–4 s), va a la prefabricadora (4–8 s), descarga (8–10 s), vuelve (10–14 s)
+      { const cc = t % 14, s2 = cc < 4 ? 0 : cc < 8 ? sm((cc - 4) / 4) : cc < 10 ? 1 : 1 - sm((cc - 10) / 4), z = TZ0 + s2 * largoR; cuba.position.set(TX0, 0, z); cuba.rotation.y = cc >= 10 ? Math.PI / 2 : -Math.PI / 2; cuba.rodar(z); tambor.rotation.x = t * (cc < 4 ? 3 : 1); cuba.visible = TC > 30;
+        hormigon.pintar(t, { origen: [TX0, 4.4, TZ0], caja: [0.3, 0.1, 0.3], vel: [0, -1, 0], disp: [0.1, 0.1, 0.1], g: -9.81, vidaA: 0.3, vidaB: 0.4, tope: 2.2, escala: 0.14, giro: 2, densidad: cc < 4 && TC > 30 ? 1 : 0 }); }
+    }
+    const KR = [[0, 14, 4.2, 13, 14, 1.6, 3], [0.06, 44, 8, 20, 52, 3, -6], [0.15, 54, 15, 4, 56, 2.5, -24], [0.28, 63, 12, -31, 57, 2.8, -25], [0.42, 48.5, 12, -5, 59, 3.6, -18], [0.55, 58, 15, 6, 67, 4.5, -11], [0.67, 90, 16, -22, 70, 3, -10], [0.8, 56, 10, 24, 66, 3.5, 4], [0.9, 82, 9, 21, 71, 5.5, 6], [1, 72, 24, 52, 72, 2, 10]]; // siempre fuera de la nave (sale por el frente abierto) y lejos de las galerías
+    const pts = (i) => i === 8 ? [{ p: P(JX, 4.8, FZ0), t: 'Machacadora de mandíbulas', d: 'primaria · precribador delante' }, { p: P(JX, 5.2, OVZ), t: 'Overband', d: 'ferralla al contenedor' }, { p: P(JX, yCab + 2.6, CBZ), t: 'Triaje manual', d: 'madera · plástico · yeso' }, { p: P(JX, 4.6, IZ), t: 'Molino de impactos', d: 'secundario · cubicidad' }, { p: P(SX, 7.2, SZ), t: 'Criba de 3 pisos', d: 'rechazo grueso de vuelta al molino' }]
+      : i === 9 ? [{ p: P(57, 4.4, BZ0), t: 'Tolvas de árido', d: '0/6 · 6/12 · 12/20 RCD + arena' }, { p: P(TX0, 9.8, TZ0), t: 'Amasadora de doble eje', d: 'cemento, agua, aditivo, fibra' }, { p: P(76, 15.6, 5.4), t: 'Silos de cemento', d: 'sinfín a la amasadora' }, { p: P(TX0, 3.2, 30), t: 'Cuba a i-Slab · iPath', d: 'al otro lado del vial' }] : [];
+    return { pintar, KR, pts, bim };
+  }
+
+  // ---------- hub integral (CC 4.0): las fábricas pegadas al gestor y unidas por galerías cubiertas ----------
+  // PLASTICPeople y PLAEX al norte de la nave, i-Slab · iPath al sur del vial junto a la planta de hormigón. Galerías: granza y escama a
+  // PLASTICPeople; plástico mixto y árido RCD a PLAEX. El tablero PLASTICPeople va a i-Slab · iPath como base y molde perdido en lanzadera.
+  // (Las fábricas son maquetas horneadas de sus capítulos; aquí se colocan a escala real.)
+  function hub(g, Mt) {
+    const SITIO = { tablero: { x: -10, z: -66 }, plaex: { x: 92, z: -76 }, islab: { x: 106, z: 62 } }; // centros de cada módulo (su origen local)
+    // galería cubierta sobre caballetes cada ≈ 9 m; sin caballete en el paso de la lanzadera (x 45–51)
+    const galeria = (a, b, cols, n = 380) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = new T.Vector3().subVectors(B, A), L = d.length(), yaw = Math.atan2(-d.z, d.x);
+      const c = K.cinta(a, b, 1.0, g, { color: Mt.gris, patas: false }); const nC = Math.max(2, Math.round(L / 9));
+      for (let i = 0; i <= nC; i++) { const f = 0.02 + 0.96 * i / nC, P2 = A.clone().lerp(B, f); if (P2.x > 44.5 && P2.x < 51.5) continue; const cb = new T.Group(); cb.position.set(P2.x, 0, P2.z); cb.rotation.y = yaw; g.add(cb);
+        [-1, 1].forEach(s2 => caja(0.22, P2.y - 0.1, 0.22, Mt.gris, 0, (P2.y - 0.1) / 2, s2 * 0.85, cb)); caja(0.24, 0.2, 2.0, Mt.gris, 0, P2.y - 0.2, 0, cb); caja(0.1, P2.y * 0.9, 0.1, Mt.gris, 0, P2.y * 0.45, 0, cb).rotation.x = 0.36; }
+      const tapa = new T.Group(); tapa.position.copy(A).lerp(B, 0.5); tapa.rotation.set(0, yaw, Math.atan2(d.y, Math.hypot(d.x, d.z)), 'YZX'); g.add(tapa);
+      caja(L, 0.06, 1.9, Mt.chapa, 0, 1.25, 0, tapa).castShadow = true; [-1, 1].forEach(s2 => { caja(L, 0.12, 0.12, Mt.gris, 0, 1.2, s2 * 0.95, tapa); caja(L, 0.12, 0.12, Mt.gris, 0, -0.15, s2 * 0.95, tapa); for (let x = -L / 2 + 1; x < L / 2; x += 2.4) caja(0.08, 1.35, 0.08, Mt.gris, x, 0.55, s2 * 0.95, tapa); });
+      const fl = FX.flujo({ n, puntos: [[A.x, A.y + 0.14, A.z], [B.x, B.y + 0.14, B.z]], vel: 2.2, ancho: 0.7, alto: 0.08, escala: 0.12, geo: new T.IcosahedronGeometry(0.5, 0), colores: cols });
+      const ob = fl.material.onBeforeCompile; fl.material.onBeforeCompile = (sh) => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vCol * 0.6;'); }; g.add(fl); return { c, fl }; };
+    const G = [galeria([22, 7.4, -18.4], [16, 7.4, -57], ['#56DCE6', '#e9eef2', '#2f5f9e', '#bff3f7']), galeria([40, 7.4, -18.4], [88, 7.4, -71], ['#7a7f86', '#56DCE6', '#E8894A', '#e9eef2'], 700),
+      galeria([78, 7.2, -31], [100, 7.2, -70], OB.PALETA.rcd, 380)];
+    const cartel = (txt, sub, col, x, y, z, w = 4.6) => { const p = K.panelLED(w, w * 0.22, 512); p.escribir([txt, sub], col); p.position.set(x, y, z); g.add(p); return p; };
+    cartel('GALERÍA · GRANZA Y ESCAMA', '→ PLASTICPeople', '#56DCE6', 19.5, 10.2, -36); cartel('GALERÍA · MIXTO Y BALAS', '→ PLAEX', '#c6f432', 58, 10.2, -38); cartel('GALERÍA · ÁRIDO RCD', '→ PLAEX-crete', '#E8894A', 86, 10, -46);
+    // lanzadera de tableros PLASTICPeople (base y molde perdido) hacia i-Slab · iPath por su calle (x = 48 → z = 30 → x = 58)
+    const lan = K.camion({ color: 0x2f6f9e, largo: 9 }); g.add(lan); caja(6.2, 0.15, 2.4, Mt.oscuro, -1.2, 1.3, 0, lan); const pila = new T.Group(); lan.add(pila);
+    { const c = new T.Color(); for (let i = 0; i < 14; i++) { const m = new T.Mesh(new T.BoxGeometry(2.44, 0.02, 1.22), K.mS(0xffffff, { roughness: 0.6 })); m.material.color.copy(c.set(CC.pp.TABLEROS[i % CC.pp.TABLEROS.length].hex)); m.position.set(-2.4 + (i % 2) * 2.5, 1.4 + Math.floor(i / 2) * 0.025, 0); pila.add(m); } }
+    const et = K.etiqueta('Tablero PLASTICPeople → i-Slab · iPath', '#c6f432'); et.position.set(0, 4.6, 0); lan.add(et);
+    const RL = [[30, -58], [48, -40], [48, 30], [58, 30], [58, 39]], segL = RL.slice(1).map((p, i) => Math.hypot(p[0] - RL[i][0], p[1] - RL[i][1])), totL = segL.reduce((a, b) => a + b, 0);
+    const enRuta = (s) => { let k = 0; while (k < segL.length - 1 && s > segL[k]) { s -= segL[k]; k++; } const a = RL[k], b = RL[k + 1], f = cl(s / segL[k]); return { x: lerp(a[0], b[0], f), z: lerp(a[1], b[1], f), yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) }; };
+    function pintar(TC, t) { G.forEach(q => { q.c.mover(t, 2.2); q.fl.pintar(t, {}); });
+      const cc = t % 18, s = cc < 8 ? sm(cc / 8) * totL : cc < 9 ? totL : (1 - sm((cc - 9) / 8)) * totL, e = enRuta(Math.min(totL - 0.001, s)); lan.position.set(e.x, 0, e.z); lan.rotation.y = e.yaw + (cc >= 9 ? Math.PI : 0); lan.rodar(s); lan.visible = TC > 31; pila.visible = cc < 8.6 || cc > 17.5; }
+    const KH = [[0, 72, 24, 52, 72, 2, 10], [0.25, 150, 60, 120, 60, 0, 0], [0.6, 120, 140, 200, 40, 0, -10], [1, 30, 175, 225, 32, 0, -14]];
+    const P = (x, y, z) => new T.Vector3(x, y, z);
+    const pts = () => [{ p: P(0, 14, -4), t: 'Centro de gestión', d: 'todo entra en bruto' }, { p: P(SITIO.tablero.x, 16, SITIO.tablero.z), t: 'PLASTICPeople', d: 'escama → tablero' }, { p: P(SITIO.plaex.x, 12, SITIO.plaex.z), t: 'PLAEX', d: 'mixto + árido → bloque A1' },
+      { p: P(SITIO.islab.x, 16, SITIO.islab.z), t: 'i-Slab · iPath', d: 'placa J y pieza iPath' }, { p: P(64, 12, -12), t: 'Planta RCD', d: 'árido 0/6 · 6/12 · 12/20' }, { p: P(73, 16, 6), t: 'Planta de hormigón', d: 'al lado de i-Slab' }];
+    return { SITIO, pintar, KH, pts };
+  }
+
   TR.cgm = function (ctx) {
     const Mt = K.mats(), OM = OB.materiales(), g = new T.Group(); g.visible = false; ctx.escena.add(g); const dummy = new T.Object3D();
     // ---------- terreno, viales y nave ----------
     const solera = caja(150, 0.2, 70, K.mS(0xa9a6a0, { roughness: 0.92, metalness: 0, map: OB.tex.hormigon(14) }), 5, -0.1, 0, g);
     const vial = caja(200, 0.02, 7, K.mS(0xffffff, { roughness: 0.95, map: OB.tex.asfalto(30) }), -10, 0.01, 16, g);
     for (let x = -100; x < 90; x += 6) caja(3, 0.012, 0.15, K.mS(0xf2f2f2, { roughness: 0.6 }), x, 0.03, 16, g).castShadow = false;
-    const nave = K.nave(90, 26, 11, g, { huecos: [[-42.5, -36.5], [-29.5, -23.5]] }); // portones de las bahías: sin pilar en el paso del camión nave.position.set(0, 0, -4);
+    const nave = K.nave(90, 26, 11, g, { huecos: [[-42.5, -36.5], [-29.5, -23.5]] }); /* portones de las bahías: sin pilar en el paso del camión */ nave.position.set(0, 0, -4);
     caja(90, 0.5, 0.25, K.mS(0xc6f432, { roughness: 0.5 }), 0, 10.5, 9.0, g); // dintel frontal con banda de color
     // rótulo de la nave
     { const p = K.panelLED(14, 1.4, 1024); p.escribir(['CENTRO DE GESTIÓN DE RESIDUOS', 'Recepción · triaje · granza · árido'], '#c6f432'); p.position.set(-26, 12.3, 9.2); g.add(p); }
@@ -253,33 +393,8 @@
     const pellet = new T.CylinderGeometry(0.5, 0.5, 0.9, 8);
     const granzaCae = FX.emisor({ n: 700, geo: pellet, colores: ['#3e4348', '#5a6168', '#e8e4da', '#2f5f9e'], semilla: 61 }); g.add(granzaCae);
     const vaporG = K.nube(160, 0xe8eef2, 0.08, 62); g.add(vaporG);
-    // ---------- línea de RCD (exterior): machacadora, criba, árido por fracciones ----------
-    const RX = 62, RZ = 2; const jaw = new T.Group(); jaw.position.set(RX, 0, RZ); g.add(jaw);
-    caja(3.4, 1.8, 2.8, Mt.amarillo, 0, 0.9, 0, jaw); [-1, 1].forEach(s => caja(2.4, 2.4, 0.22, Mt.amarillo, 0, 2.5, s * 1.3, jaw)); const movil = new T.Group(); movil.position.set(-0.5, 3.6, 0); jaw.add(movil); caja(0.35, 2.4, 2.2, Mt.acero, 0, -1.1, 0, movil).rotation.z = -0.2;
-    const vol = [-1, 1].map(s => { const v = cil(0.85, 0.85, 0.2, Mt.oscuro, -0.5, 3.6, s * 1.55, jaw, 28); v.rotation.x = Math.PI / 2; return v; }); const tolvaR = K.tolva([1.1, 1.1], [2.4, 2.1], 1.5, K.mS(0xf2b705, { side: T.DoubleSide })); tolvaR.position.set(0.1, 3.7, 0); jaw.add(tolvaR);
-    const cR = K.cinta([RX + 0.4, 0.6, RZ + 1.8], [RX + 7.4, 3.2, RZ + 4], 1.0, g);
-    const criba = new T.Group(); criba.position.set(RX + 8.6, 2.6, RZ + 4.4); g.add(criba); const deck = caja(3.4, 0.14, 1.9, K.mS(0x3a3f45, { roughness: 0.6, metalness: 0.5 }), 0, 0, 0, criba); deck.rotation.z = -0.2;
-    const pilasR = [['0/6', 0], ['6/12', 1], ['12/20', 2]].map(([n, k]) => { const m = new T.Mesh(new T.ConeGeometry(1, 1, 36, 4), K.mS(['#b9b1a4', '#a8a093', '#968f84'][k], { roughness: 1, map: OB.tex.tierra(4) })); m.position.set(RX + 6 + k * 4.4, 0, RZ + 9.5); m.castShadow = m.receiveShadow = true; g.add(m); const p = K.panelLED(1.8, 0.5, 256); p.escribir(['Árido ' + n, 'mm · RCD'], '#E8894A'); p.position.set(RX + 6 + k * 4.4, 3.6, RZ + 11.6); g.add(p); return m; });
-    const flAr = FX.flujo({ n: 700, puntos: [[RX + 0.4, 0.7, RZ + 1.8], [RX + 7.4, 3.3, RZ + 4]], vel: 1.6, ancho: 0.4, alto: 0.04, escala: 0.06, geo: new T.IcosahedronGeometry(0.5, 0), colores: OB.PALETA.rcd }); g.add(flAr);
-    const caidaAr = [0, 1, 2].map(k => { const e = FX.emisor({ n: 260, geo: new T.IcosahedronGeometry(0.5, 0), colores: OB.PALETA.rcd, semilla: 70 + k }); g.add(e); return e; });
-    const polvoR = K.nube(200, 0xd8d0c2, 0.12, 74); g.add(polvoR);
-    // pala cargadora articulada: bastidor trasero con motor y cabina, bastidor delantero con brazos de elevación y cuchara
-    const cargadora = (() => { const c = new T.Group(); g.add(c); const am = K.mS(0xf2b705, { roughness: 0.42, metalness: 0.25 });
-      caja(2.6, 1.2, 2.0, am, -1.4, 1.5, 0, c); caja(0.5, 1.0, 2.1, Mt.oscuro, -2.8, 1.4, 0, c); caja(1.6, 0.25, 2.2, am, -1.3, 2.2, 0, c); cil(0.09, 0.09, 1.0, Mt.oscuro, -2.0, 2.7, -0.6, c, 8);
-      const cab = new T.Group(); cab.position.set(-0.3, 2.3, 0); c.add(cab); caja(1.35, 1.55, 1.5, am, 0, 0.78, 0, cab); caja(1.37, 1.0, 1.52, Mt.cristal, 0.05, 0.95, 0, cab); caja(1.5, 0.1, 1.6, Mt.oscuro, 0, 1.6, 0, cab);
-      caja(1.6, 0.7, 1.4, am, 1.1, 1.2, 0, c); caja(0.5, 0.5, 0.5, Mt.oscuro, 0.3, 1.1, 0, c);
-      [[-1.5, 1], [-1.5, -1], [1.5, 1], [1.5, -1]].forEach(([x, s2]) => { const r = K.rueda(0.82, 0.55); r.position.set(x, 0.82, s2 * 1.15); c.add(r); });
-      const brazos = new T.Group(); brazos.position.set(1.4, 1.7, 0); c.add(brazos); [-0.7, 0.7].forEach(z => caja(2.6, 0.3, 0.22, am, 1.3, 0, z, brazos)); caja(0.25, 0.25, 1.6, am, 1.6, 0.15, 0, brazos);
-      const cil1 = cil(0.1, 0.1, 1, Mt.inox, 0, 0, 0, c, 8); const cuch = new T.Group(); cuch.position.set(2.6, 0, 0); brazos.add(cuch);
-      caja(0.12, 1.0, 2.7, Mt.oscuro, 0.5, -0.3, 0, cuch); caja(0.9, 0.1, 2.7, Mt.oscuro, 0.95, -0.8, 0, cuch); [-1.33, 1.33].forEach(z => caja(0.9, 0.9, 0.08, Mt.oscuro, 0.85, -0.38, z, cuch)); const carga = new T.Mesh(new T.SphereGeometry(0.75, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), K.mS(0xa8a093, { roughness: 1, map: OB.tex.tierra(2) })); carga.scale.set(0.7, 0.6, 1.6); carga.position.set(0.85, -0.75, 0); cuch.add(carga);
-      c.levantar = (k) => { brazos.rotation.z = lerp(-0.42, 0.55, k); cuch.rotation.z = lerp(0.15, -0.35, k); c.updateMatrixWorld(true); K.entre(cil1, new T.Vector3(0.6, 1.0, 0).applyMatrix4(c.matrixWorld), new T.Vector3(1.4, 0.2, 0).applyMatrix4(brazos.matrixWorld)); }; c.carga = carga; return c; })();
-    // ---------- expedición: tres camiones con destino ----------
-    const EXP = [['PLASTICPeople · escama y granza', 0x2f6f9e, 'bigbag'], ['PLAEX · mixto + árido + fibra de pala ◇', 0x2e6b4a, 'bala'], ['i-Slab · árido RCD + fibra ◇', 0xb8322a, 'arido']].map(([n, c, tipo], k) => {
-      const cm = K.camion({ color: c, largo: 9 }); g.add(cm); const plat = caja(6.2, 0.15, 2.4, Mt.oscuro, -1.2, 1.3, 0, cm);
-      if (tipo === 'bigbag') for (let i = 0; i < 4; i++) { const s = new T.Mesh(OB.bigbag(), OM.bigbag); s.position.set(-3.4 + i * 1.45, 1.38, 0); s.castShadow = true; cm.add(s); }
-      else if (tipo === 'bala') for (let i = 0; i < 8; i++) { const s = new T.Mesh(balaG, balasCol[3]); s.position.set(-3.6 + (i % 4) * 1.15, 1.38 + Math.floor(i / 4) * 0.78, 0); s.castShadow = true; cm.add(s); }
-      else { [-1, 1].forEach(s => caja(6.0, 1.2, 0.08, K.mS(c), -1.2, 1.95, s * 1.18, cm)); const ar = caja(5.8, 0.9, 2.2, K.mS(0xb9b1a4, { roughness: 1, map: OB.tex.tierra(3) }), -1.2, 1.8, 0, cm); }
-      const et = K.etiqueta('→ ' + n, k === 2 ? '#E8894A' : '#c6f432'); et.position.set(0, 5.2, 0); cm.add(et); return cm; });
+    // ---------- planta de RCD y planta de hormigón (CC 4.0) y hub integral con las fábricas ----------
+    const RCD = plantaRCD(g, Mt), HUB = hub(g, Mt);
     // operarios en el patio
     const opsP = [0, 1, 2].map(i => { const o = K.operario(i ? 0xc6f432 : 0xf59e0b); g.add(o); return o; });
     // flujos de material en la línea
@@ -297,13 +412,13 @@
     // detalle de planta: pasarela de mantenimiento, escaleras, motores de cabeza, armarios y bandeja de cables
     K.pasarela(g, -6, ZL - 2.3, 12.5, ZL - 2.3, 3.4, 0.9, { lados: 0 }); K.escalera(g, -6.6, ZL - 2.3, 0, 3.4, 0); K.escalera(g, CBX - 4.7, ZL + 2.9, 0, 4.0, Math.PI);
     K.motor(g, -5.3, 3.75, ZL + 1.0, 0); K.motor(g, 10.9, 2.55, ZL + 0.9, 0); K.motor(g, 15.0, 4.85, ZL + 0.85, 0, 0.9); K.motor(g, CBX + 4.4, 4.85, ZL + 0.85, 0, 0.9);
-    K.armario(g, 6.6, 0, ZL + 3.4, 0); K.armario(g, 7.5, 0, ZL + 3.4, 0); K.armario(g, PBX - 4.8, 0, ZL + 1.6, 0); K.armario(g, GX0 + 8.6, 0, ZG + 1.4, 0); K.armario(g, RX - 2.6, 0, RZ - 2.4, 0);
+    K.armario(g, 6.6, 0, ZL + 3.4, 0); K.armario(g, 7.5, 0, ZL + 3.4, 0); K.armario(g, PBX - 4.8, 0, ZL + 1.6, 0); K.armario(g, GX0 + 8.6, 0, ZG + 1.4, 0);
     K.bandeja(g, [[-12, 6.8, ZL + 2.4], [30, 6.8, ZL + 2.4]]); K.bandeja(g, [[0, 6.8, ZG - 1.4], [GX0 + 20, 6.8, ZG - 1.4]]);
     K.barandilla(g, [[CBX - 4.2, ZL - 2.5], [CBX + 4.2, ZL - 2.5]], 4.1); K.barandilla(g, [[CBX - 4.2, ZL + 2.5], [CBX - 4.2 + 3.5, ZL + 2.5]], 4.1);
     // ---------- línea de palas de aerogenerador (zona exterior con marquesina y puente grúa) ----------
     const PAL = palas(g, Mt);
     // aristas BIM sobre las máquinas (gemelo)
-    [trom, over, nir, cabT, prensa, trit, lav, ext, jaw, criba, bas, pulpo, PAL.trit, PAL.sierra].forEach(o => K.bim(o));
+    [trom, over, nir, cabT, prensa, trit, lav, ext, bas, pulpo, PAL.trit, PAL.sierra].concat(RCD.bim).forEach(o => K.bim(o));
     // hotspots
     const P = (x, y, z) => new T.Vector3(x, y, z), marcoO = new T.Object3D();
     caja(200, 0.02, 6, K.mS(0xffffff, { roughness: 0.95, map: OB.tex.asfalto(30) }), 40, 0.012, 22.5, g);
@@ -317,9 +432,9 @@
       [0, -120, 44, 74, -20, 0, 0], [0.07, -86, 9, 30, -52, 2, 16], [0.13, -55, 5.2, 31, -46, 2.6, 16], [0.19, -44, 10, 34, -38, 2, 8],
       [0.25, -31, 9.2, 19, -38, 0.5, -3], [0.32, -20, 9.2, 19, -29, 0.5, -3], [0.39, -6, 8.6, 9, -19, 2.6, -5], [0.46, 4, 5.2, -2, -2, 2.8, ZL],
       [0.53, 11, 4.4, -2.5, 7, 2.4, ZL], [0.6, 15, 8.2, -1, 17, 4.6, ZL], [0.67, PBX + 1, 4.6, -1.5, PBX + 5, 1.2, -11], [0.75, 14, 4.2, 13, 14, 1.6, ZG],
-      [0.83, RX - 4, 8, RZ + 18, RX + 6, 2.2, RZ + 4], [0.91, 20, 22, 54, 44, 1, 20], [1, -10, 62, 100, 5, 0, 0]];
-    const CHIPS = ['Llegada', 'Báscula y LER', 'Descarga', 'Pulpo y trómel', 'Imán y NIR', 'Triaje', 'Balas', 'Granza', 'Árido', 'Palas', 'Expedición'];
-    const tramo = (u) => u < 0.1 ? 0 : u < 0.2 ? 1 : u < 0.36 ? 2 : u < 0.5 ? 3 : u < 0.57 ? 4 : u < 0.63 ? 5 : u < 0.71 ? 6 : u < 0.8 ? 7 : u < 0.89 ? 8 : 9;
+      [0.8, 16, 4.0, 12, 15, 1.6, ZG], [0.9, 14, 4.2, 13, 14, 1.6, 3]];
+    const CHIPS = ['Llegada', 'Báscula y LER', 'Descarga', 'Pulpo y trómel', 'Imán y NIR', 'Triaje', 'Balas', 'Granza', 'Planta RCD', 'Hormigón', 'Palas', 'Hub integral'];
+    const tramo = (u) => u < 0.1 ? 0 : u < 0.2 ? 1 : u < 0.36 ? 2 : u < 0.5 ? 3 : u < 0.57 ? 4 : u < 0.63 ? 5 : u < 0.71 ? 6 : 7;
     const TX = [
       ['Todo llega en bruto', 'Contenedores de obra, recogida de envases, film agrícola y redes: lotes heterogéneos con su documento de identificación. El centro de gestión es la mina de la casa.', 'hip'],
       ['Báscula, arco RFID y código LER', 'Cada camión se pesa a la entrada y a la salida; el arco lee el contenedor y el lote, y el código LER fija qué se acepta y a qué operación va (R12, R13, R3, R5).', 'doc'],
@@ -329,15 +444,16 @@
       ['Cabina de triaje', 'Personas en cabina retiran lo que la máquina no ve: impropios, madera, film enredado. Cada fracción cae a su búnker.', 'hip'],
       ['Balas por polímero', 'La prensa embaladora compacta cada fracción en balas flejadas con su pasaporte de lote: PE, PP, PET y mezcla.', 'hip'],
       ['Granza', 'Triturado, lavado, extrusión con filtro de malla y corte en cabeza: la bala sale como granza homogénea en big-bag, lista para fábrica.', 'hip'],
-      ['Árido reciclado', 'El RCD limpio pasa por la machacadora y la criba vibrante: árido 0/6, 6/12 y 12/20 para el hormigón de la placa i-Slab.', 'hip'],
+      ['Planta de RCD en dos etapas', 'Alimentador con precribador, machacadora de mandíbulas, overband para la ferralla y triaje manual de madera, plástico y yeso; después molino de impactos y criba de tres pisos en circuito cerrado: el rechazo grueso vuelve al molino. Cintas radiales a 0/6, 6/12 y 12/20.', 'hip'],
+      ['Planta de hormigón, al lado', 'Las tolvas de árido reciclado alimentan la cinta de pesaje; cemento de dos silos por sinfín, agua, aditivo y fibra de acero de neumático reciclado entran en la amasadora de doble eje. La cuba cruza el vial hasta i-Slab · iPath. Proporción de árido RCD ◇.', 'hip'],
       ['Palas de aerogenerador', 'Llegan en tramos desde el parque eólico y se gestionan aquí, como todo. Corte en húmedo con hilo diamantado (sin polvo de vidrio), insertos metálicos de la raíz al imán, tramos sanos como perfil hueco tras ensayo de lote ◇ y el resto a trituradora de dos ejes, molino y ciclón: fibra de vidrio para bloque y hormigón, finos de resina aparte.', 'hip'],
-      ['Sale en formato de fábrica', 'Escama y granza a PLASTICPeople, plástico mixto y árido a PLAEX, árido a i-Slab. El lote conserva su genealogía hasta la casa.', 'hip']];
+      ['Hub integral', 'Las fábricas, pegadas al gestor: la granza y la escama van por galería cubierta a PLASTICPeople; el plástico mixto, las balas y el árido, a PLAEX; el hormigón con árido RCD, a i-Slab · iPath, que recibe el tablero PLASTICPeople como base y molde perdido. El lote conserva su genealogía hasta la casa ◇.', 'hip']];
 
     let ultimoBas = '';
-    const DUR = 52; // 35,6 s de recepción y líneas · 10,4 s de palas · 6 s de expedición
+    const DUR = 62; // CC 4.0 · 32 s de recepción y líneas · 10 s de planta RCD y hormigón · 10,4 s de palas · 9,6 s de hub integral
     function actualizar(uC, t, noche) {
-      g.visible = true; const TC = uC * DUR, enPalas = TC >= 35.6 && TC < 46, tpal = cl(TC - 35.6, 0, 10.4);
-      const u = TC < 35.6 ? TC / 40 : TC < 46 ? 0.89 : 0.89 + (TC - 46) / 6 * 0.11, tc = u * 40; // u: reloj de las líneas (se detiene mientras se ven las palas)
+      g.visible = true; const TC = uC * DUR, enRCD = TC >= 32 && TC < 42, enPalas = TC >= 42 && TC < 52.4, enHub = TC >= 52.4, tpal = cl(TC - 42, 0, 10.4);
+      const u = TC < 32 ? TC / 40 : TC < 42 ? 0.8 + (TC - 32) / 10 * 0.09 : TC < 52.4 ? 0.89 : 0.89 + (TC - 52.4) / 9.6 * 0.11, tc = u * 40; // u: reloj de las líneas (más lento en RCD; quieto con las palas)
       PAL.pintar(tpal, t);
       nave.lamps.forEach(l => l.visible = true);
       // camión 1: llega, se pesa, entra marcha atrás, vuelca y se va
@@ -371,8 +487,8 @@
       { const a = new T.Vector3(1.2, 0.8, -0.6).applyMatrix4(sup.matrixWorld), b = new T.Vector3(2.8, -0.3, 0).applyMatrix4(hombro.matrixWorld); K.entre(cil1, a, b); }
       // línea: alimentación, trómel, imán, NIR, triaje, prensa
       const tL = Math.max(0, tc - 0.38 * 40); const on = u > 0.37;
-      cAli.mover(t, 0.9); cT.mover(t, 1.5); cE.mover(t, 1.2); cTr.mover(t, 1.0); cP.mover(t, 1.0); cLav.mover(t, 0.8); cR.mover(t, 1.6);
-      fAli.pintar(tL, { t0: 0.5 }); tambor.rotation.x = t * 1.6; // gira sobre su propio eje (antes giraba sobre la vertical) enTrom.pintar(tL, { origen: [TRX, 3.0, ZL], caja: [5.5, 0.6, 1.2], vel: [0.6, 1.2, 0], disp: [0.5, 0.8, 0.6], g: -9.81, vidaA: 0.5, vidaB: 0.8, t0: 1.5, tope: 2.0, yMin: 1.9, escala: 0.13, giro: 6 });
+      cAli.mover(t, 0.9); cT.mover(t, 1.5); cE.mover(t, 1.2); cTr.mover(t, 1.0); cP.mover(t, 1.0); cLav.mover(t, 0.8);
+      fAli.pintar(tL, { t0: 0.5 }); tambor.rotation.x = t * 1.6; /* gira sobre su propio eje */ enTrom.pintar(tL, { origen: [TRX, 3.0, ZL], caja: [5.5, 0.6, 1.2], vel: [0.6, 1.2, 0], disp: [0.5, 0.8, 0.6], g: -9.81, vidaA: 0.5, vidaB: 0.8, t0: 1.5, tope: 2.0, yMin: 1.9, escala: 0.13, giro: 6 });
       finosC.pintar(tL, { origen: [TRX, 1.7, ZL], caja: [5, 0.1, 2.2], vel: [0, -1, 0.6], disp: [0.3, 0.3, 0.6], g: -9.81, vidaA: 0.45, vidaB: 0.6, t0: 2.0, tope: 0, escala: 0.06, giro: 4 }); { const k = sm(rango(tc, 18, 40)); finosM.scale.set(0.3 + k * 1.3, 0.2 + k * 0.9, 0.3 + k * 1.3); finosM.position.y = finosM.scale.y / 2; }
       fT.pintar(tL, { t0: 2.6 }); metales.pintar(tL, { origen: [OVX, 2.55, ZL], caja: [0.8, 0.05, 0.6], vel: [0, 2.6, 1.2], disp: [0.2, 0.3, 0.3], g: -2.4, vidaA: 1.4, vidaB: 1.7, t0: 3.5, escala: 0.12, giro: 3, densidad: 0.6 });
       lineaNIR.position.z = Math.sin(t * 9) * 0.55; haz.position.z = lineaNIR.position.z;
@@ -392,19 +508,15 @@
       const cic = Math.max(0, tc - 28), fr = (cic % 5) / 5, nLl = Math.min(6, Math.floor(cic / 5) + 2); sacoG.scale.set(1, 0.15 + 0.85 * sm(Math.min(1, fr * 1.2)), 1);
       granzaCae.pintar(tc, { origen: [GX0 + 19, 2.9, ZG], caja: [0.1, 0.05, 0.1], vel: [0, -1.4, 0], disp: [0.25, 0.2, 0.25], g: -9.81, vidaA: 0.3, vidaB: 0.4, t0: 28, tope: 0.12 + 1.1 * sacoG.scale.y * 0.95, escala: 0.012, giro: 8, densidad: fr < 0.85 ? 1 : 0 });
       for (let i = 0; i < 6; i++) { dummy.position.set(GX0 + 21 + (i % 3) * 1.05, 0, ZG - 0.5 + Math.floor(i / 3) * 1.05); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(i < nLl ? 1 : 0.0001); dummy.updateMatrix(); sacosG.setMatrixAt(i, dummy.matrix); } sacosG.instanceMatrix.needsUpdate = true;
-      // RCD
-      const tr = Math.max(0, tc - 30); const exc = Math.sin(t * 2 * Math.PI * 4.5); movil.rotation.z = exc * 0.035; vol.forEach(v => v.rotation.y = t * 28); deck.position.y = Math.sin(t * 2 * Math.PI * 16) * 0.012;
-      flAr.pintar(tc, { t0: 29 }); caidaAr.forEach((e, k) => e.pintar(tc, { origen: [RX + 7.6 + k * 1.1, 2.4 - k * 0.2, RZ + 5.4], caja: [0.4, 0.1, 0.4], vel: [k * 0.4 - 0.2, 0, 1.9], disp: [0.4, 0.2, 0.4], g: -9.81, vidaA: 0.6, vidaB: 0.8, t0: 30, tope: 0, escala: 0.05 + k * 0.02, giro: 4 }));
-      pilasR.forEach((m, k) => { const kk = 0.6 + sm(rango(tc, 30, 40)) * 0.6; m.scale.set(2.4 * kk, 1.7 * kk, 2.4 * kk); m.position.y = m.scale.y / 2; });
-      polvoR.pintar(tc, { origen: [RX, 1.6, RZ], caja: [2.4, 0.5, 2.4], vel: [0.3, 0.6, 0.2], disp: [0.5, 0.3, 0.5], g: 0.05, vidaA: 2.5, vidaB: 3.5, t0: 0, escala: 0.8, crece: 0.9, giro: 0.4 });
-      { const cc = (tc % 9) / 9, ida = Math.sin(cc * Math.PI * 2); cargadora.position.set(RX - 9.5 + ida * 2.2, 0, RZ + 1.2); cargadora.rotation.y = 0; cargadora.levantar(cl(ida * 1.2)); cargadora.carga.visible = ida > -0.2; } // nunca llega a la machacadora (borde a RX − 1,7)
-      // expedición
-      EXP.forEach((cm, k) => { const ue = cl((u - 0.9 - (2 - k) * 0.018) / 0.075), x = 30 + k * 12 + 110 * ue * ue; cm.position.set(x, 0, 22.5); cm.rotation.y = 0; cm.rodar(x); cm.visible = u > 0.62; }); // sale primero el de cabeza; misma marcha: no se alcanzan
+      // planta RCD y de hormigón (continuas)
+      RCD.pintar(TC, t);
+      // hub: galerías y lanzadera
+      HUB.pintar(TC, t);
       // patio
       opsP.forEach((o, i) => { const fase = t * 0.35 + i * 2.1, r = 3.2; if (i === 0) { o.position.set(-33 + Math.cos(fase) * 0.6, 0, 6); o.rotation.y = -Math.PI / 2; o.pose(u > 0.24 && u < 0.36 ? 'senalar' : 'pie'); } else { const x = lerp(-8, 30, ((fase / 6.283) + i * 0.3) % 1); o.position.set(x, 0, -3.8 + i * 7.5); o.rotation.y = 0; o.pose('andar', t * 1.1 + i); } });
       polvo.pintar(t, { origen: [0, 5, -4], caja: [80, 8, 24], vel: [0.05, 0.02, 0], disp: [0.05, 0.05, 0.05], g: 0, vidaA: 9, vidaB: 14, escala: 0.04, giro: 0.2 });
       // HUD
-      const i0 = tramo(u), i = enPalas ? 9 : i0 === 9 ? 10 : i0; const kgT = kg; const fr7 = FRAC;
+      const i = enRCD ? (TC < 37.5 ? 8 : 9) : enPalas ? 10 : enHub ? 11 : tramo(u); const kgT = kg; const fr7 = FRAC;
       const kpis = [{ l: 'Entrada pesada', v: (kgT / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' t', c: '2 camiones · doble pesada', col: 'blanco' },
         enPalas ? { l: 'Pala · tramos', v: String(Math.min(6, 1 + Math.floor(cl(tpal / 3.6) * 5))), c: 'corte en húmedo · fibra a fábrica ◇', col: 'cian' } : { l: 'Códigos LER', v: '17 09 04', c: '17 02 03 · 15 01 02 · 19 12 04', col: 'cian' },
         { l: 'A material', v: u > 0.5 ? '79 %' : '—', c: 'triaje ◇ · rechazo 12 %', col: 'lima' },
@@ -417,12 +529,12 @@
       if (i === 5) pts.push({ p: P(CBX, 7.2, ZL), t: 'Cabina de triaje', d: '4 personas · retirada manual' });
       if (i === 6) pts.push({ p: P(PBX, 3.2, ZL), t: 'Prensa embaladora', d: 'Balas de ≈ 1,1 × 0,75 × 0,95 m ◇' });
       if (i === 7) pts.push({ p: P(GX0 + 11, 2.6, ZG), t: 'Extrusora', d: 'Fusión, filtro de malla, desgasificado ◇' }, { p: P(GX0 + 14.4, 2.4, ZG), t: 'Corte en cabeza', d: 'Granza de 3–5 mm ◇' });
-      if (i === 9) pts.push({ p: P(PAL.BLX, 5.2, PAL.BLZ), t: 'Hilo diamantado', d: 'Corte en húmedo, sin polvo de vidrio' }, { p: P(PAL.BLX + 24, 5.6, PAL.BLZ), t: 'Trituradora de dos ejes', d: 'Fibra GFRP · finos de resina' }, { p: P(PAL.BLX - 24, 4.4, PAL.BLZ + 1), t: 'Perfiles de pala', d: 'Tramos sanos · ensayo de lote ◇' });
-      if (i === 8) pts.push({ p: P(RX, 5.6, RZ), t: 'Machacadora', d: 'Mandíbulas · árido grueso' }, { p: P(RX + 8.6, 4.0, RZ + 4.4), t: 'Criba', d: '0/6 · 6/12 · 12/20' });
-      const amb = u < 0.85 ? ['dia', 'dia', 0] : ['dia', 'oro', sm(rango(u, 0.85, 1))];
-      return { K: enPalas ? PAL.KP : K0, uK: enPalas ? tpal / 10.4 : u, amb, rs: enPalas ? 34 : u < 0.06 || u > 0.92 ? 70 : i === 8 ? 26 : 30, h: { ceja: 'Centro de gestión de residuos', titulo: 'Todo llega en bruto.', chips: CHIPS, chip: i, sub: TX[i][0], texto: TX[i][1], ev: TX[i][2], kpis, puntos: pts,
+      if (i === 10) pts.push({ p: P(PAL.BLX, 5.2, PAL.BLZ), t: 'Hilo diamantado', d: 'Corte en húmedo, sin polvo de vidrio' }, { p: P(PAL.BLX + 24, 5.6, PAL.BLZ), t: 'Trituradora de dos ejes', d: 'Fibra GFRP · finos de resina' }, { p: P(PAL.BLX - 24, 4.4, PAL.BLZ + 1), t: 'Perfiles de pala', d: 'Tramos sanos · ensayo de lote ◇' });
+      if (i === 8 || i === 9) RCD.pts(i).forEach(q => pts.push(q)); if (i === 11) HUB.pts().forEach(q => pts.push(q));
+      const amb = !enHub ? ['dia', 'dia', 0] : ['dia', 'oro', sm(rango(TC, 54, 62)) * 0.6];
+      return { K: enPalas ? PAL.KP : enRCD ? RCD.KR : enHub ? HUB.KH : K0, uK: enPalas ? tpal / 10.4 : enRCD ? (TC - 32) / 10 : enHub ? (TC - 52.4) / 9.6 : u, amb, rs: enPalas ? 34 : enHub ? 150 : u < 0.06 ? 70 : enRCD ? 34 : 30, hub: HUB.SITIO, h: { ceja: 'Centro de gestión de residuos', titulo: 'Todo llega en bruto.', chips: CHIPS, chip: i, sub: TX[i][0], texto: TX[i][1], ev: TX[i][2], kpis, puntos: pts,
         barras: i >= 5 && i <= 7 ? fr7.map(([n, c, p]) => ({ n, c, p })) : null } };
     }
-    return { g, actualizar };
+    return { g, actualizar, hub: HUB.SITIO };
   };
 })(window);

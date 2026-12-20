@@ -1,8 +1,8 @@
-/* D-constructiOn · tráiler · PLASTICPeople: de escama a tablero con prensas multiplatos (CC 3.7).
+/* D-constructiOn · tráiler · PLASTICPeople: de escama a tablero con prensas multiplatos (CC 4.0).
    Referencia: la línea de tableros del gemelo del Puerto (CUEVA, mundo «planta»: marcos con etiqueta, preparadora que
-   esparce la escama de la fórmula, prensa caliente y enfriadora multiplatos que bajan su paquete hueco a hueco para cargar
-   a la altura de los rodillos, transfer de pistones entre las dos, desmolde, corte de cantos y manipulador de vacío).
-   Aquí cada prensa tiene diez huecos ◇ (la referencia, cinco) y la línea va elevada para ver el paquete de platos.
+   esparce la escama de la fórmula, prensa caliente y enfriadora multiplatos, transfer de pistones entre las dos, desmolde,
+   corte de cantos y manipulador de vacío). CC 4.0: la línea va a 1,2 m del suelo y las bandejas SUBEN: el paquete empieza
+   abajo con el hueco superior a cota de rodillos y sube un hueco por marco. Cada prensa tiene diez huecos ◇ (la referencia, cinco).
    Tiempo comprimido: un ciclo de prensa son segundos ◇. Formato y espesores del tablero: catálogo PLASTICPeople (dato). */
 (function (root) {
   'use strict';
@@ -15,7 +15,7 @@
     caja(76, 0.2, 44, K.mS(0xffffff, { roughness: 0.6, metalness: 0.05, map: OB.tex.hormigon(8) }), 0, -0.1, -2, g);
     const nave = K.nave(60, 24, 10.5, g, {}); nave.position.set(0, 0, -4);
     { const p = K.panelLED(12, 1.2, 1024); p.escribir(['PLASTICPeople · LÍNEA DE TABLERO', 'escama → tablero 2.400 × 1.200'], '#c6f432'); p.position.set(-10, 9.6, 8.1); g.add(p); }
-    const yR = 3.6, PX = -17, HX = -4.2, CX = 2.6, EX0 = 4.6, DX = 10.8, TXs = 13.4, MX = 16.2, VEL = 9;
+    const yR = 1.2, PX = -17, HX = -4.2, CX = 2.6, EX0 = 4.6, DX = 10.8, TXs = 13.4, MX = 16.2, VEL = 9;
     const BL = 2.4, BA = 1.2, FL = 2.62, FA = 1.42, FH = 0.05; // tablero y marco
     // ---------- rodillos elevados (bancadas, rodillos instanciados que giran con lo que pasa) ----------
     const tramos = [[PX - 3.2, PX + 1.6], [PX + 1.6, HX - 1.9], [CX + 1.9, DX + 1.4], [DX + 1.4, MX + 1.0]];
@@ -24,18 +24,17 @@
       [-1, 1].forEach(s => caja(x1 - x0, 0.16, 0.08, Mt.gris, (x0 + x1) / 2, yR - 0.12, s * 0.84, g)); for (let x = x0 + 0.4; x < x1; x += 2.2) [-1, 1].forEach(s => caja(0.12, yR - 0.2, 0.12, Mt.gris, x, (yR - 0.2) / 2, s * 0.8, g)); });
     rods.count = kr;
     // retorno de marcos vacíos (cota baja, al lado de la línea)
-    const ZR = 2.5, YRET = 1.0; caja(DX + 1.8 - (PX - 3), 0.12, 1.5, Mt.gris, (DX + 1.8 + PX - 3) / 2, YRET - 0.1, ZR, g); for (let x = PX - 2.6; x < DX + 1.6; x += 2.5) [-1, 1].forEach(s => caja(0.1, YRET - 0.15, 0.1, Mt.gris, x, (YRET - 0.15) / 2, ZR + s * 0.7, g));
+    const ZR = 2.5, YRET = 0.55; caja(DX + 1.8 - (PX - 3), 0.12, 1.5, Mt.gris, (DX + 1.8 + PX - 3) / 2, YRET - 0.1, ZR, g); for (let x = PX - 2.6; x < DX + 1.6; x += 2.5) [-1, 1].forEach(s => caja(0.1, YRET - 0.15, 0.1, Mt.gris, x, (YRET - 0.15) / 2, ZR + s * 0.7, g));
     [PX - 3.0, DX + 1.4].forEach(x => { [-1, 1].forEach(s => caja(0.18, yR + 0.4, 0.18, Mt.amarillo, x, (yR + 0.4) / 2, s * 0.95 + (x > 0 ? ZR / 2 : ZR / 2), g)); }); // elevadores de marcos
     // ---------- entreplanta de operación ----------
-    K.pasarela(g, PX - 3.5, -1.85, HX - 2.6, -1.85, yR - 0.95, 1.3, { lados: 1 }); K.pasarela(g, CX + 2.6, -1.85, MX + 1.2, -1.85, yR - 0.95, 1.3, { lados: 1 });
-    K.escalera(g, PX - 3.4, -2.6, 0, yR - 0.95, Math.PI / 2); K.escalera(g, CX + 3.0, -2.6, 0, yR - 0.95, Math.PI / 2);
+    // (CC 4.0) línea a 1,2 m: se opera desde el suelo, sin entreplanta
     // ---------- big-bags de escama por color y tornillo que alimenta la preparadora ----------
     const colores = PP.slice(0, 6).map(t => t.hex);
     colores.forEach((c, k) => { const b = new T.Group(); b.position.set(-28 + (k % 3) * 1.7, 0, -6 + Math.floor(k / 3) * 1.8); g.add(b); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, z]) => caja(0.08, 2.6, 0.08, Mt.amarillo, a * 0.7, 1.3, z * 0.7, b)); const s = new T.Mesh(OB.bigbag(), K.mS(c, { roughness: 0.85 })); s.position.y = 1.0; s.castShadow = true; b.add(s); });
     const tornillo = K.cinta([-24.5, 0.6, -5.1], [PX - 0.4, yR + 2.2, -0.2], 0.4, g, { color: Mt.azul }); K.motor(g, -24.5, 0.6, -5.8, 0, 0.9);
     // ---------- preparadora: pórtico con tolva dosificadora que recorre el marco ----------
-    const prep = new T.Group(); prep.position.set(PX, 0, 0); g.add(prep); [-1, 1].forEach(sx => [-1, 1].forEach(sz => caja(0.18, 2.4, 0.18, Mt.amarillo, sx * 1.7, yR + 1.2, sz * 1.1, prep))); [-1, 1].forEach(sz => caja(3.6, 0.2, 0.2, Mt.amarillo, 0, yR + 2.4, sz * 1.1, prep));
-    const carroP = new T.Group(); prep.add(carroP); caja(0.5, 0.3, 2.4, Mt.amarillo, 0, yR + 2.5, 0, carroP); const tolP = K.tolva([0.12, 0.65], [0.4, 0.8], 0.9, K.mS(0xc9d0d6, { side: T.DoubleSide, metalness: 0.7, roughness: 0.3 })); tolP.position.set(0, yR + 1.2, 0); carroP.add(tolP); K.armario(prep, -2.4, yR - 0.95, -1.5, Math.PI / 2, 0.6, 1.5);
+    const prep = new T.Group(); prep.position.set(PX, 0, 0); g.add(prep); [-1, 1].forEach(sx => [-1, 1].forEach(sz => caja(0.18, yR + 2.4, 0.18, Mt.amarillo, sx * 1.7, (yR + 2.4) / 2, sz * 1.1, prep))); [-1, 1].forEach(sz => caja(3.6, 0.2, 0.2, Mt.amarillo, 0, yR + 2.4, sz * 1.1, prep));
+    const carroP = new T.Group(); prep.add(carroP); caja(0.5, 0.3, 2.4, Mt.amarillo, 0, yR + 2.5, 0, carroP); const tolP = K.tolva([0.12, 0.65], [0.4, 0.8], 0.9, K.mS(0xc9d0d6, { side: T.DoubleSide, metalness: 0.7, roughness: 0.3 })); tolP.position.set(0, yR + 1.2, 0); carroP.add(tolP); K.armario(prep, -2.4, 0, -1.5, Math.PI / 2, 0.6, 1.5);
     const lluvia = FX.emisor({ n: 700, geo: FX.geoEscama(), colores, semilla: 101 }); g.add(lluvia);
     // ---------- prensas multiplatos de diez huecos ----------
     const PC = K.prensaMulti(g, { n: 10, yR, frio: false }); PC.position.x = HX; const PF = K.prensaMulti(g, { n: 10, yR, frio: true }); PF.position.x = CX;
@@ -52,9 +51,9 @@
     const tags = new T.InstancedMesh(new T.BoxGeometry(0.12, 0.03, 0.06), K.brillo(0x56dce6, 2.2), NM); tags.frustumCulled = false; g.add(tags);
     const tabs = []; for (let i = 0; i < NM; i++) { const m = new T.Mesh(new T.BoxGeometry(BL, 1, BA), lecho[i % SEQ.length]); m.castShadow = true; g.add(m); tabs.push(m); }
     // ---------- desmolde (ventosas), sierra de cantos, manipulador de vacío y pila ----------
-    const desm = new T.Group(); desm.position.set(DX, 0, 0); g.add(desm); [-1, 1].forEach(s => caja(0.16, 2.0, 0.16, Mt.naranja, 0, yR + 1.0, s * 1.2, desm)); caja(0.3, 0.25, 2.6, Mt.naranja, 0, yR + 2.0, 0, desm);
+    const desm = new T.Group(); desm.position.set(DX, 0, 0); g.add(desm); [-1, 1].forEach(s => caja(0.16, yR + 2.0, 0.16, Mt.naranja, 0, (yR + 2.0) / 2, s * 1.2, desm)); caja(0.3, 0.25, 2.6, Mt.naranja, 0, yR + 2.0, 0, desm);
     const vent = new T.Group(); desm.add(vent); caja(2.2, 0.08, 1.0, Mt.amarillo, 0, 0, 0, vent); [[-0.8, -0.35], [0.8, -0.35], [-0.8, 0.35], [0.8, 0.35], [0, 0]].forEach(([x, z]) => cil(0.09, 0.09, 0.06, Mt.goma, x, -0.07, z, vent, 10));
-    const sierraG = new T.Group(); sierraG.position.set(TXs, 0, 0); g.add(sierraG); [-1, 1].forEach(s => caja(0.16, 1.6, 0.16, Mt.blanco, 0, yR + 0.8, s * 1.2, sierraG)); caja(0.3, 0.25, 2.6, Mt.blanco, 0, yR + 1.6, 0, sierraG); const cabS = new T.Group(); sierraG.add(cabS); caja(0.28, 0.45, 0.28, Mt.naranja, 0, yR + 1.2, 0, cabS); const disco = cil(0.16, 0.16, 0.01, Mt.inox, 0, yR + 0.95, 0, cabS, 20); disco.rotation.x = Math.PI / 2;
+    const sierraG = new T.Group(); sierraG.position.set(TXs, 0, 0); g.add(sierraG); [-1, 1].forEach(s => caja(0.16, yR + 1.6, 0.16, Mt.blanco, 0, (yR + 1.6) / 2, s * 1.2, sierraG)); caja(0.3, 0.25, 2.6, Mt.blanco, 0, yR + 1.6, 0, sierraG); const cabS = new T.Group(); sierraG.add(cabS); caja(0.28, 0.45, 0.28, Mt.naranja, 0, yR + 1.2, 0, cabS); const disco = cil(0.16, 0.16, 0.01, Mt.inox, 0, yR + 0.95, 0, cabS, 20); disco.rotation.x = Math.PI / 2;
     const virutas = FX.emisor({ n: 300, geo: FX.geoEscama(), colores, semilla: 102 }); g.add(virutas);
     const man = new T.Group(); man.position.set(MX, 0, -2.0); g.add(man); cil(0.18, 0.22, yR + 2.2, Mt.amarillo, 0, (yR + 2.2) / 2, 0, man, 14); const brazoM = new T.Group(); brazoM.position.y = yR + 2.0; man.add(brazoM); caja(0.25, 0.25, 2.6, Mt.amarillo, 0, 0, 1.0, brazoM);
     const ventM = new T.Group(); g.add(ventM); caja(2.0, 0.08, 0.9, Mt.amarillo, 0, 0, 0, ventM); [[-0.7, -0.3], [0.7, -0.3], [-0.7, 0.3], [0.7, 0.3]].forEach(([x, z]) => cil(0.08, 0.08, 0.05, Mt.goma, x, -0.06, z, ventM, 10)); const cabM = cil(0.015, 0.015, 1, Dm.cable, 0, 0, 0, g, 5);
@@ -68,19 +67,22 @@
 
     // ---------- guion: dos lotes de diez marcos (A se prensa, enfría y sale; B entra en la caliente) ----------
     const P0 = 0.75, FILL = 0.4, IN = (HX - PX) / VEL; // periodo de marco, llenado, viaje a la prensa
-    const LOTE = [0.6, 14.2].map(F0 => { const F = [...Array(10)].map((_, j) => F0 + j * P0), E = F.map(f => f + FILL + IN); return { F, E, e9: E[9], cierre0: E[9] + 0.9, cierre1: E[9] + 1.3, abre0: E[9] + 4.8, abre1: E[9] + 5.2 }; });
-    const A = LOTE[0], B = LOTE[1], TR0 = A.abre1 + 0.1, TR1 = TR0 + 1.1, FC0 = TR1 + 0.2, FC1 = FC0 + 0.4, FA0 = FC1 + 2.4, FA1 = FA0 + 0.3, U0 = FA1 + 0.1, UP = 0.4;
+    const LOTE = [0.6, 15.4].map(F0 => { const F = [...Array(10)].map((_, j) => F0 + j * P0), E = F.map(f => f + FILL + IN); return { F, E, e9: E[9], cierre0: E[9] + 0.9, cierre1: E[9] + 1.3, abre0: E[9] + 4.8, abre1: E[9] + 5.2 }; });
+    const A = LOTE[0], B = LOTE[1], TR0 = A.abre1 + 0.1, TR1 = TR0 + 1.1, FC0 = TR1 + 0.2, FC1 = FC0 + 0.4, FA0 = FC1 + 2.4, FA1 = FA0 + 0.3, FD1 = FA1 + 0.7, U0 = FD1 + 0.1, UP = 0.4;
+    const DLC = PC.dAbajo, DLF = PF.dAbajo; // paquete abajo: hueco superior a cota de rodillos
     const Ui = (j) => U0 + j * UP;
-    function paqueteCaliente(t) { // d y cierre de la prensa caliente
-      const L = t < B.E[0] - 0.4 ? A : B; let d = 0, c = 0;
-      if (t < L.E[0] - 0.25) d = 0; else if (t < L.e9 + 0.2) { let j = 0; while (j < 9 && t > L.E[j] + 0.1) j++; const dj = PC.dCarga(9 - j), dp = j ? PC.dCarga(10 - j) : 0, t0 = j ? L.E[j - 1] + 0.1 : L.E[0] - 0.6; d = lerp(dp, dj, sm(cl((t - t0) / Math.max(0.05, L.E[j] - 0.25 - t0)))); }
-      else if (t < L.cierre0) d = lerp(PC.dCarga(0), 0, sm(cl((t - L.e9 - 0.2) / 0.7)));
-      else { d = 0; c = t < L.cierre1 ? sm((t - L.cierre0) / 0.4) : t < L.abre0 ? 1 : 1 - sm(cl((t - L.abre0) / 0.4)); }
+    function paqueteCaliente(t) { // d y cierre de la caliente: carga subiendo (hueco 9 → 0), cierra, abre, transfer y vuelve abajo
+      const L = t < TR1 ? A : B; let d = 0, c = 0;
+      if (L === B && t < B.E[0] - 0.25) d = lerp(0, DLC, sm(cl((t - TR1 - 0.05) / 0.8)));
+      else if (t < L.E[0] - 0.25) d = DLC;
+      else if (t < L.e9 + 0.2) { let j = 0; while (j < 9 && t > L.E[j] + 0.1) j++; const dj = PC.dCarga(9 - j), dp = j ? PC.dCarga(10 - j) : DLC, t0 = j ? L.E[j - 1] + 0.1 : L.E[0] - 0.6; d = lerp(dp, dj, sm(cl((t - t0) / Math.max(0.05, L.E[j] - 0.25 - t0)))); }
+      else { d = 0; c = t < L.cierre0 ? 0 : t < L.cierre1 ? sm((t - L.cierre0) / 0.4) : t < L.abre0 ? 1 : 1 - sm(cl((t - L.abre0) / 0.4)); }
       return { d, c, calor: t > L.cierre1 && t < L.abre0 ? 1 : t > L.cierre0 && t < L.abre1 ? 0.5 : 0.15 };
     }
-    function paqueteFrio(t) { let d = 0, c = 0;
+    function paqueteFrio(t) { let d = 0, c = 0; // recibe a cota (hueco 0 arriba), cierra, abre, baja y descarga subiendo (hueco 9 → 0)
       if (t > FC0 && t < FA1) c = t < FC1 ? sm((t - FC0) / 0.4) : t < FA0 ? 1 : 1 - sm((t - FA0) / 0.3);
-      if (t > U0 - 0.2) { let k = 0; while (k < 9 && t > Ui(k) + 0.05) k++; const dk = PF.dCarga(9 - k), dp = k ? PF.dCarga(10 - k) : 0, t0 = k ? Ui(k - 1) + 0.05 : U0 - 0.25; d = lerp(dp, dk, sm(cl((t - t0) / Math.max(0.05, Ui(k) - 0.2 - t0)))); if (t > Ui(9) + 0.3) d = lerp(PF.dCarga(0), 0, sm(cl((t - Ui(9) - 0.3) / 0.8))); }
+      if (t > FA1) d = lerp(0, DLF, sm(cl((t - FA1) / (FD1 - FA1))));
+      if (t > U0 - 0.2) { let k = 0; while (k < 9 && t > Ui(k) + 0.05) k++; const dk = PF.dCarga(9 - k), dp = k ? PF.dCarga(10 - k) : DLF, t0 = k ? Ui(k - 1) + 0.05 : U0 - 0.25; d = lerp(dp, dk, sm(cl((t - t0) / Math.max(0.05, Ui(k) - 0.2 - t0)))); }
       return { d, c, frio: t > FC1 && t < FA0 ? 1 : 0.2 }; }
     // estado de un marco b (0 lote A, 1 lote B), j: posición del marco y del tablero, estado del material
     const pm = new T.Vector3();
@@ -104,14 +106,14 @@
       else if (td < 0.55 + (TXs - DX) / VEL + 0.12) x = TXs;
       else { const t2 = td - 0.67 - (TXs - DX) / VEL; x = Math.min(MX, TXs + t2 * VEL); if (x >= MX) { const t3 = t2 - (MX - TXs) / VEL; if (t3 > 0.35) enPila = true; else { const k = sm(t3 / 0.35), a = -k * Math.PI; ry = 0; x = MX - Math.sin(a) * 0; const r = 2.0; x = MX; z = lerp(0, -4.0, k); y = lerp(yR + 0.012, 0.16, k) + Math.sin(k * Math.PI) * 0.6; } } }
       return { x, y, z, ry, vis, enPila }; }
-    const K0 = [[0, -27, 10, 15, -13, 3, 0], [0.1, -20.5, 5.6, 5.2, -16.5, 3.6, 0], [0.24, -9.5, 5.0, 7.0, -4.6, 3.4, 0], [0.4, -3.2, 4.4, 5.6, -4.2, 3.4, 0], [0.56, 0.6, 4.6, 6.4, -0.6, 3.6, 0], [0.72, 5.6, 5.2, 7.4, 3.2, 3.4, 0], [0.86, 13.5, 6.0, 7.6, 14.0, 2.6, -1.4], [1, 0, 12, 22, -3, 3, 0]];
+    const K0 = [[0, -27, 8, 15, -13, 1.2, 0], [0.1, -21, 3.4, 5.4, -16.5, 1.5, 0], [0.24, -9.0, 2.9, 6.6, -4.4, 1.5, 0], [0.4, -2.8, 2.4, 5.2, -4.2, 1.5, 0], [0.56, 0.8, 2.6, 5.8, -0.6, 1.6, 0], [0.72, 5.4, 2.9, 6.8, 3.0, 1.4, 0], [0.86, 13.5, 3.6, 7.0, 14.0, 0.9, -1.4], [1, 0, 10, 21, -3, 1.2, 0]];
     const CHIPS = ['Escama', 'Preparadora', 'Caliente · 10 huecos', 'Transfer', 'Fría · 10 huecos', 'Desmolde y cantos', 'Pila y pasaporte'];
     const tramo = (tc) => tc < 1.0 ? 0 : tc < 6 ? 1 : tc < A.abre1 ? 2 : tc < TR1 ? 3 : tc < FA1 ? 4 : tc < U0 + 2.4 ? 5 : 6;
     const TX = [['Escama por colores', 'Llega del centro de gestión en big-bag, separada por color y polímero; un tornillo la sube a la preparadora. El color del tablero sale del residuo ◇.', 'hip'],
       ['Preparadora y marco con etiqueta', 'Cada tablero nace en un marco con su etiqueta: el pórtico esparce la fórmula de escama a lo largo del marco y los rodillos lo llevan a la prensa.', 'hip'],
-      ['Prensa caliente de diez huecos', 'El paquete de platos baja un hueco por cada marco que entra, a la altura de los rodillos; con los diez cargados sube y cierra: diez tableros a la vez. Temperatura y tiempo: ilustrativos ◇.', 'hip'],
+      ['Prensa caliente de diez huecos', 'Línea a 1,2 m del suelo, como el gemelo. El paquete empieza abajo y sube un hueco por cada marco que entra a la altura de los rodillos; con los diez cargados sigue subiendo y cierra contra la corona: diez tableros a la vez. Temperatura y tiempo: ilustrativos ◇.', 'hip'],
       ['Transfer de diez brazos', 'Los diez marcos pasan juntos de la caliente a la fría, cada uno a su hueco.', 'hip'],
-      ['Prensa fría de diez huecos', 'Enfriado bajo presión para que el tablero no alabee; después suelta los marcos uno a uno, bajando hueco a hueco.', 'hip'],
+      ['Prensa fría de diez huecos', 'Enfriado bajo presión para que el tablero no alabee; después el paquete baja y suelta los marcos uno a uno, subiendo hueco a hueco.', 'hip'],
       ['Desmolde y corte de cantos', 'Las ventosas levantan el tablero, el marco baja al retorno y vuelve a la preparadora; la sierra escuadra los cantos y el recorte vuelve a escama ◇.', 'hip'],
       ['Pila con pasaporte', 'El arco lee la etiqueta y el manipulador de vacío apila. Formatos 2.400 × 1.200 y 1.000 × 1.000 mm en 6, 12 y 20 mm; 5,7, 11,4 y 19 kg/m².', 'doc']];
     let panPrev = '';
@@ -147,15 +149,15 @@
       const txt = [pc.c > 0.9 ? 'CALIENTE · PRENSANDO' : pc.d < -0.01 ? 'CALIENTE · CARGANDO' : 'CALIENTE · ABIERTA', `${Math.min(10, nCal)} / 10 huecos`, 'ciclo ilustrativo ◇', '|', pf.c > 0.9 ? 'FRÍA · ENFRIANDO' : pf.d < -0.01 ? 'FRÍA · DESCARGANDO' : 'FRÍA · ABIERTA', `${Math.min(10, nFri)} / 10 huecos`, 'ciclo ilustrativo ◇'].join('#');
       if (txt !== panPrev) { const [a, b2] = txt.split('#|#'); panC.escribir(a.split('#'), '#ff8a4a'); panF.escribir(b2.split('#'), '#6fb8ff'); panPrev = txt; }
       // operarios
-      ops[0].position.set(PX - 0.2, yR - 0.95, -1.6); ops[0].rotation.y = Math.PI / 2; ops[0].pose(jf >= 0 ? 'mando' : 'pie', t * 0.8);
-      ops[1].position.set(DX + 0.6, yR - 0.95, -1.7); ops[1].rotation.y = Math.PI / 2; ops[1].pose('senalar');
+      ops[0].position.set(PX - 0.2, 0, -1.9); ops[0].rotation.y = Math.PI / 2; ops[0].pose(jf >= 0 ? 'mando' : 'pie', t * 0.8);
+      ops[1].position.set(DX + 0.6, 0, -2.0); ops[1].rotation.y = Math.PI / 2; ops[1].pose('senalar');
       ops[2].position.set(MX + 1.6, 0, -4.4); ops[2].rotation.y = Math.PI; ops[2].pose('leer');
       const i = tramo(tc);
       const kpis = [{ l: 'Formato', v: '2.400 × 1.200', c: 'y 1.000 × 1.000 mm · catálogo', col: 'blanco' }, { l: 'Huecos por prensa', v: '10', c: 'caliente y fría · disposición ◇', col: 'cian' },
         { l: 'Tableros en prensa', v: String(Math.min(20, nCal + nFri)), c: 'a la vez, en las dos prensas', col: 'lima' }, { l: 'Tableros en pila', v: String(6 + enPila), c: 'tiempo comprimido ◇', col: 'ambar' }];
       const pts = [];
       if (i === 1) pts.push({ p: new T.Vector3(PX, yR + 2.8, 0), t: 'Preparadora', d: 'Fórmula de escama por marco' }, { p: new T.Vector3(PX + FL / 2, yR + 0.3, FA / 2), t: 'Etiqueta del marco', d: 'El tablero tiene identidad antes de existir' });
-      if (i === 2) pts.push({ p: new T.Vector3(HX, PC.yAlto + 0.8, 0), t: 'Prensa caliente', d: '10 huecos · paquete de platos que baja' });
+      if (i === 2) pts.push({ p: new T.Vector3(HX, PC.yAlto + 0.8, 0), t: 'Prensa caliente', d: '10 huecos · el paquete sube hueco a hueco' });
       if (i === 3) pts.push({ p: new T.Vector3(TRX, PC.yAlto, 0), t: 'Transfer', d: 'Diez brazos, diez marcos' });
       if (i === 4) pts.push({ p: new T.Vector3(CX, PF.yAlto + 0.8, 0), t: 'Prensa fría', d: 'Enfría bajo presión' });
       if (i === 5) pts.push({ p: new T.Vector3(DX, yR + 2.4, 0), t: 'Desmolde', d: 'Ventosas · el marco vuelve' }, { p: new T.Vector3(TXs, yR + 2.0, 0), t: 'Sierra de cantos', d: 'Recorte → escama ◇' });

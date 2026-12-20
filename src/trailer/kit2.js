@@ -7,7 +7,7 @@
      eléctricos, bandejas de cable, franjas de aviso y arcos lectores RFID;
    · grúa móvil telescópica (pluma de tres tramos, cilindro de elevación, estabilizadores, gancho de poleas y cables);
    · puente grúa sobre caminos de rodadura (viga, testeros, carro, polipasto, balancín);
-   · prensa multiplatos de N huecos sobre foso (paquete de platos móvil, corona, cilindros, mangueras de calor o frío);
+   · prensa multiplatos de N huecos sobre foso somero (paquete de platos que sube, corona fija, cilindros, mangueras de calor o frío);
    · pieza bicomponente iPath / i-Slab: plancha reciclada de 20 mm con nervios + losa de hormigón.
    Todo función pura de lo que se le pasa. */
 (function (root) {
@@ -181,10 +181,10 @@
     G.ruedas = ruedas; return G;
   };
   const _v = new T.Vector3(), _w = new T.Vector3();
-  K.poseGruaMovil = function (G, hook, pieza, matPieza) {
+  K.poseGruaMovil = function (G, hook, pieza, matPieza, yPunta) { // yPunta (opcional): cota de la punta de pluma (holgura calculada fuera)
     const P = G.userData.partes; G.updateMatrixWorld(true);
     const pw = new T.Vector3(); P.piv.getWorldPosition(pw);
-    const tip = hook.clone(); tip.y = Math.max(hook.y + 3.2, pw.y + 2.2);
+    const tip = hook.clone(); tip.y = yPunta != null ? Math.max(yPunta, hook.y + 1.4) : Math.max(hook.y + 3.2, pw.y + 2.2);
     const loc = G.worldToLocal(tip.clone()), locT = G.worldToLocal(P.torre.getWorldPosition(new T.Vector3()));
     P.torre.rotation.y = Math.atan2(-(loc.z - locT.z), loc.x - locT.x); P.torre.updateMatrixWorld(true);
     const lp = P.torre.worldToLocal(tip.clone()), dh = Math.hypot(lp.x - P.piv.position.x, lp.z - P.piv.position.z), dv = lp.y - P.piv.position.y, L = Math.max(6, Math.hypot(dh, dv));
@@ -229,85 +229,140 @@
     g.gancho = gancho; g.mover(x0 + 2, 0, alto - 2); return g;
   };
 
-  // ---------- prensa multiplatos de n huecos (línea elevada: el paquete baja por debajo de la cota de rodillos) ----------
-  // Platos de lp (x) × ap (z). El paquete de platos móviles baja para poner cada hueco a la altura yR de los rodillos; el plato
-  // superior queda fijo bajo la corona. pose(d, cierre): d = desplazamiento del paquete (≤ 0 baja), cierre 0..1.
+  // ---------- prensa multiplatos de n huecos (CC 4.0: línea a 1,2 m, como el gemelo; el paquete SUBE hueco a hueco) ----------
+  // Platos de lp (x) × ap (z). La carga empieza con el paquete abajo (sobre un foso somero) y el hueco de arriba a la cota yR de
+  // los rodillos; con cada marco el paquete sube un paso hasta dejar el hueco 0 a cota; al cerrar sigue subiendo contra la corona
+  // fija. pose(d, cierre): d = desplazamiento del paquete respecto a «hueco 0 a cota» (≤ 0: más abajo), cierre 0..1.
   K.prensaMulti = function (p, o = {}) {
-    const Mt = K.mats(), Dm = K.matsD(), g = new T.Group(); p.add(g); const n = o.n || 10, lp = o.lp || 2.9, ap = o.ap || 1.7, hp = o.hp || 0.06, ab = o.ab || 0.12, yR = o.yR || 3.6, frio = !!o.frio, cieG = o.cieG || 0.055;
+    const Mt = K.mats(), Dm = K.matsD(), g = new T.Group(); p.add(g); const n = o.n || 10, lp = o.lp || 2.9, ap = o.ap || 1.7, hp = o.hp || 0.05, ab = o.ab || 0.07, yR = o.yR || 1.2, frio = !!o.frio, cieG = o.cieG || 0.03;
     const col = mS(o.color || (frio ? 0x2f6f9e : 0x1f3a6b), { roughness: 0.4, metalness: 0.35 }), borde = frio ? K.brillo(0x6fb8ff, 2.2) : K.brillo(0xff6a1a, 3);
-    const paso = hp + ab, Yc = yR + paso, yAlto = Yc + hp + 0.9, xb = lp / 2 + 0.35, zb = ap / 2 + 0.1;
+    const paso = hp + ab, base0 = yR - hp, Ycr = yR + (n - 1) * paso + ab, baseC = Ycr - n * (hp + cieG), yAlto = Ycr + hp + 0.9, xb = lp / 2 + 0.35, zb = ap / 2 + 0.1;
     [-1, 1].forEach(sx => [-1, 1].forEach(sz => { caja(0.32, yAlto, 0.42, col, sx * xb, yAlto / 2, sz * (zb + 0.25), g); caja(0.6, 0.12, 0.7, Mt.oscuro, sx * xb, 0.06, sz * (zb + 0.25), g); }));
     [-1, 1].forEach(sz => { for (let y = 0.8; y < yAlto - 0.8; y += 1.1) caja(2 * xb, 0.06, 0.06, col, 0, y, sz * (zb + 0.25), g).castShadow = false; });
-    caja(2 * xb + 0.5, 0.9, ap + 1.2, col, 0, yAlto - 0.1, 0, g); [-0.7, 0.7].forEach(x => cil(0.3, 0.3, 0.6, Mt.inox, x, yAlto + 0.6, 0, g, 16));
-    caja(lp, hp, ap, Mt.acero, 0, Yc + hp / 2, 0, g); caja(lp + 0.02, 0.016, ap + 0.02, borde, 0, Yc + hp / 2, 0, g).castShadow = false;
-    caja(2 * xb + 0.8, 0.25, ap + 1.4, Mt.hormigon, 0, 0.12, 0, g); // bancada
-    const cils = [-0.8, 0.8].map(x => { cil(0.3, 0.3, 0.9, Mt.oscuro, x, 0.7, 0, g, 16); const v = cil(0.17, 0.17, 1, Mt.inox, x, 0, 0, g, 14); v.userData.x = x; return v; });
+    caja(2 * xb + 0.5, 0.9, ap + 1.2, col, 0, yAlto - 0.45, 0, g); [-0.7, 0.7].forEach(x => cil(0.3, 0.3, 0.6, Mt.inox, x, yAlto + 0.3, 0, g, 16));
+    caja(lp, hp, ap, Mt.acero, 0, Ycr + hp / 2, 0, g); caja(lp + 0.02, 0.016, ap + 0.02, borde, 0, Ycr + hp / 2, 0, g).castShadow = false; // corona fija
+    // foso somero de los cilindros: boca oscura con canto de aviso (los cilindros trabajan por debajo de la solera)
+    caja(lp + 0.5, 0.012, ap + 0.5, mS(0x0d1013, { roughness: 0.9 }), 0, 0.006, 0, g).castShadow = false;
+    [-1, 1].forEach(s => { caja(lp + 0.7, 0.014, 0.1, Dm.aviso, 0, 0.008, s * (ap / 2 + 0.3), g).castShadow = false; caja(0.1, 0.014, ap + 0.7, Dm.aviso, s * (lp / 2 + 0.3), 0.008, 0, g).castShadow = false; });
+    const cils = [-0.8, 0.8].map(x => { const v = cil(0.17, 0.17, 1, Mt.inox, x, 0, 0, g, 14); v.userData.x = x; return v; });
     const paquete = new T.Group(); g.add(paquete);
     const platos = []; for (let i = 0; i < n; i++) { const pl = new T.Group(); paquete.add(pl); caja(lp, hp, ap, Mt.acero, 0, hp / 2, 0, pl); const b = caja(lp + 0.02, 0.014, ap + 0.02, borde, 0, hp / 2, 0, pl); b.castShadow = false;
       [-1, 1].forEach(sx => caja(xb - lp / 2 - 0.17, hp, 0.26, Mt.gris, sx * (lp / 2 + (xb - lp / 2 - 0.17) / 2), hp / 2, zb + 0.02, pl)); platos.push(pl); }
-    const mang = []; for (let i = 0; i < n; i++) { const m = cil(0.022, 0.022, 1, frio ? mS(0x2b6fb3) : mS(0x8a2a1a), 0, 0, 0, g, 5); m.castShadow = false; mang.push(m); }
-    const xC = -xb - 0.55; caja(0.18, n * paso + 0.6, 0.18, frio ? mS(0x2b6fb3) : mS(0x8a2a1a), xC, Yc - n * paso / 2, -ap / 2 + 0.15, g);
+    const mang = []; for (let i = 0; i < n; i++) { const m = cil(0.018, 0.018, 1, frio ? mS(0x2b6fb3) : mS(0x8a2a1a), 0, 0, 0, g, 5); m.castShadow = false; mang.push(m); }
+    const xC = -xb - 0.55; caja(0.18, Ycr - 0.3, 0.18, frio ? mS(0x2b6fb3) : mS(0x8a2a1a), xC, (Ycr - 0.3) / 2 + 0.3, -ap / 2 + 0.15, g);
     caja(1.1, 1.3, 1.0, frio ? Mt.blanco : Mt.oscuro, xC - 0.9, 0.65, -ap / 2 - 0.8, g); K.armario(g, xb + 0.8, 0, -ap / 2 - 0.9, 0, 0.7, 1.7);
-    const yPlato = (i, d, c) => Yc - (n - i) * (hp + lerp(ab, cieG, c)) + d;
+    const baseDe = (d, c) => lerp(base0 + d, baseC, c), hueco = (c) => hp + lerp(ab, cieG, c);
+    const yPlato = (i, d, c) => baseDe(d, c) + i * hueco(c);
     const yTabla = (i, d, c) => yPlato(i, d, c) + hp;
-    const dCarga = (i) => -(n - 1 - i) * paso;
-    g.pose = (d, c) => { platos.forEach((pl, i) => { pl.position.y = yPlato(i, d, c); }); cils.forEach(v => K.entre(v, new T.Vector3(v.userData.x, 1.1, 0), new T.Vector3(v.userData.x, yPlato(0, d, c), 0)));
-      mang.forEach((m, i) => { const y = yPlato(i, d, c) + hp / 2; K.entre(m, new T.Vector3(-lp / 2 - 0.02, y, -ap / 2 + 0.15), new T.Vector3(xC + 0.1, Yc - n * paso + 0.2 + i * paso, -ap / 2 + 0.15)); }); };
+    const dCarga = (i) => -i * paso; // hueco i a cota de rodillos
+    g.pose = (d, c) => { platos.forEach((pl, i) => { pl.position.y = yPlato(i, d, c); }); cils.forEach(v => K.entre(v, new T.Vector3(v.userData.x, 0.0, 0), new T.Vector3(v.userData.x, Math.max(0.02, yPlato(0, d, c)), 0)));
+      mang.forEach((m, i) => { const y = yPlato(i, d, c) + hp / 2; K.entre(m, new T.Vector3(-lp / 2 - 0.02, y, -ap / 2 + 0.15), new T.Vector3(xC + 0.1, 0.4 + i * (Ycr - 0.6) / n, -ap / 2 + 0.15)); }); };
     g.calor = (k) => { borde.color.setRGB(...(frio ? [0.43, 0.72, 1] : [1, 0.42, 0.1])).multiplyScalar(0.5 + k * (frio ? 2 : 3)); };
-    Object.assign(g, { n, yR, paso, yTabla, dCarga, lp, ap, hp, xb, zb, yAlto }); g.pose(0, 0); return g;
+    Object.assign(g, { n, yR, paso, yTabla, dCarga, dAbajo: dCarga(n - 1), lp, ap, hp, xb, zb, yAlto }); g.pose(dCarga(n - 1), 0); return g;
   };
 
-  // ---------- pórtico robótico de montaje: rueda por carriles fuera del anillo; la viga pasa por encima de la casa y el mástil
-  // telescópico baja en vertical a la pieza (nunca atraviesa muros). pose(x, z, yPunta, abre) ----------
-  K.portico = function (p, x0, x1, z0, z1, H) {
-    const Mt = K.mats(), Dm = K.matsD(), g = new T.Group(); p.add(g); const am = mS(0x1f3a6b, { roughness: 0.4, metalness: 0.35 }), W = z1 - z0;
-    [z0, z1].forEach(z => { caja(x1 - x0, 0.18, 0.3, Mt.acero, (x0 + x1) / 2, 0.09, z, g); caja(x1 - x0, 0.05, 0.6, Dm.aviso, (x0 + x1) / 2, 0.02, z, g); });
-    const puente = new T.Group(); g.add(puente);
-    [z0, z1].forEach(z => { caja(0.35, H, 0.35, am, -0.6, H / 2, z, puente); caja(0.35, H, 0.35, am, 0.6, H / 2, z, puente); caja(1.6, 0.4, 0.8, am, 0, 0.35, z, puente); [-0.5, 0.5].forEach(x => { const r = cil(0.22, 0.22, 0.2, Mt.goma, x, 0.24, z, puente, 14); r.rotation.x = Math.PI / 2; }); caja(1.4, 0.2, 0.2, am, 0, H * 0.55, z, puente); });
-    caja(0.5, 0.55, W + 0.6, am, 0, H + 0.2, (z0 + z1) / 2, puente); caja(0.52, 0.06, W + 0.6, Dm.aviso, 0, H + 0.5, (z0 + z1) / 2, puente);
-    K.motor(puente, 0.2, H + 0.65, z0 + 0.6, 0, 0.8); const bal = caja(0.14, 0.1, 0.14, Dm.pilotoA, 0, H + 0.55, z1, puente); bal.castShadow = false;
-    const carro = new T.Group(); puente.add(carro); caja(0.9, 0.5, 0.9, Mt.amarillo, 0, H + 0.6, 0, carro);
-    const t1 = caja(0.22, 1, 0.22, Mt.inox, 0, 0, 0, carro), t2 = caja(0.16, 1, 0.16, Mt.acero, 0, 0, 0, carro);
-    const pinza = new T.Group(); carro.add(pinza); caja(0.5, 0.08, 0.3, Mt.oscuro, 0, 0, 0, pinza); const dedos = [-1, 1].map(sg => caja(0.04, 0.22, 0.26, Mt.oscuro, sg * 0.2, -0.13, 0, pinza));
-    const pieza = caja(0.4064, 0.1016, 0.2032, mS(0xa7acb5, { roughness: 0.88 }), 0, -0.3, 0, pinza);
-    g.pose = (x, z, y, lleva) => { puente.position.x = x; carro.position.z = z; const yTop = H + 0.35, L = Math.max(0.3, yTop - y), l1 = Math.min(L, H * 0.55); t1.scale.y = l1; t1.position.y = yTop - l1 / 2; t2.scale.y = Math.max(0.2, L - l1 + 0.3); t2.position.y = yTop - l1 - (L - l1) / 2; pinza.position.y = y; pieza.visible = !!lleva; dedos.forEach((d, i) => d.position.x = (i ? 1 : -1) * (lleva ? 0.12 : 0.2)); };
-    g.H = H; g.pose((x0 + x1) / 2, (z0 + z1) / 2, H - 1); return g;
+  // ---------- R-GRU · minigrúa araña de orugas (CC 4.0; sustituye al pórtico): orugas, cuatro patas estabilizadoras, torreta,
+  // pluma telescópica de cinco tramos (3,9–17,4 m ◇), cabrestante con cable, motón y bastidor de ventosas con la pieza colgada.
+  // La base es un grupo local (g); el cable, el gancho y la carga viven en coordenadas del mundo (escena) para colgar siempre a plomo.
+  // pose(punta, yGancho, carga) con punta y gancho en el mundo; plegar() la deja en transporte.
+  K.rgru = function (escena, color = 0xf2b705) {
+    const Mt = K.mats(), Dm = K.matsD(), g = new T.Group(), am = mS(color, { roughness: 0.42, metalness: 0.25 }), am2 = mS(0xd99f00, { roughness: 0.42, metalness: 0.3 }), os = Mt.oscuro;
+    [-0.5, 0.5].forEach(z => { caja(2.2, 0.36, 0.34, Mt.goma, 0, 0.18, z, g); [-0.95, 0.95].forEach(x => { const r = cil(0.18, 0.18, 0.36, os, x, 0.18, z, g, 14); r.rotation.x = Math.PI / 2; }); });
+    caja(1.7, 0.42, 0.9, am, 0, 0.58, 0, g); caja(1.72, 0.06, 0.92, Dm.aviso, 0, 0.42, 0, g).castShadow = false;
+    const patas = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([sx, sz]) => { const a = new T.Group(); a.position.set(sx * 0.75, 0.72, sz * 0.4); a.rotation.y = Math.atan2(-sz, sx); g.add(a);
+      caja(1.25, 0.12, 0.14, am2, 0.62, 0.05, 0, a).rotation.z = -0.32; caja(0.9, 0.1, 0.12, am, 1.45, -0.28, 0, a).rotation.z = -0.6; cil(0.05, 0.05, 0.5, Mt.inox, 1.8, -0.5, 0, a, 8); const pie = cil(0.16, 0.18, 0.05, os, 1.85, -0.7, 0, a, 12); return a; });
+    const torre = new T.Group(); torre.position.y = 0.8; g.add(torre); cil(0.38, 0.4, 0.16, os, 0, 0.08, 0, torre, 20);
+    caja(1.0, 0.42, 0.78, am, -0.15, 0.37, 0, torre); caja(0.5, 0.5, 0.7, Mt.oscuro, -0.62, 0.42, 0, torre); caja(0.3, 0.32, 0.36, Mt.cabina, 0.2, 0.74, 0.25, torre);
+    const baliza = cil(0.06, 0.06, 0.1, K.brillo(0xffa020, 3), -0.5, 0.74, -0.25, torre, 10); baliza.castShadow = false;
+    const piv = new T.Group(); piv.position.set(0.3, 0.62, 0); torre.add(piv); cil(0.16, 0.16, 0.6, os, 0, 0, 0, piv, 14).rotation.x = Math.PI / 2;
+    const LS = 3.9, SEC = [0.42, 0.36, 0.3, 0.25, 0.2].map((w, i) => { const o = caja(LS, w, w * 0.9, i % 2 ? am2 : am, 0, 0, 0, piv); o.castShadow = true; return o; });
+    const punta = new T.Group(); piv.add(punta); cil(0.15, 0.15, 0.16, os, 0, 0, 0, punta, 14).rotation.x = Math.PI / 2;
+    const cilE = cil(0.07, 0.07, 1, Mt.inox, 0, 0, 0, torre, 10);
+    const cable = cil(0.014, 0.014, 1, Dm.cable, 0, 0, 0, escena, 5); cable.castShadow = false;
+    const gancho = new T.Group(); escena.add(gancho); caja(0.24, 0.34, 0.2, am, 0, 0.17, 0, gancho); const gh = new T.Mesh(new T.TorusGeometry(0.08, 0.025, 6, 12, Math.PI * 1.4), Mt.acero); gh.position.y = -0.06; gancho.add(gh);
+    const marco = new T.Group(); gancho.add(marco); caja(0.9, 0.06, 0.5, Mt.amarillo, 0, -0.32, 0, marco); [[-0.3, -0.15], [0.3, -0.15], [-0.3, 0.15], [0.3, 0.15]].forEach(([x, z]) => cil(0.06, 0.06, 0.05, Mt.goma, x, -0.37, z, marco, 10));
+    const esl = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(12), 3)), new T.LineBasicMaterial({ color: 0x2b3036 })); esl.frustumCulled = false; gancho.add(esl);
+    { const p2 = esl.geometry.attributes.position; [[-0.3, -0.15], [0.3, -0.15], [-0.3, 0.15], [0.3, 0.15]].forEach(([x, z], i) => { if (i < 2) { p2.setXYZ(i * 2, 0, -0.08, 0); p2.setXYZ(i * 2 + 1, x, -0.3, z); } }); }
+    const carga = new T.Mesh(new T.BoxGeometry(1, 1, 1), mS(0xa7acb5, { roughness: 0.88 })); carga.castShadow = true; carga.visible = false; escena.add(carga);
+    const vT = new T.Vector3(), vP = new T.Vector3(), vA = new T.Vector3(), vB = new T.Vector3();
+    const largo = (L) => { L = cl(L, LS, 5 * LS - 4 * 0.4); SEC.forEach((o, i) => { const a = i * (L - LS) / 4; o.position.set(a + LS / 2, 0, 0); }); punta.position.set(L, 0, 0); return L; };
+    const piston = () => { g.updateMatrixWorld(true); vA.set(-0.2, 0.2, 0).applyMatrix4(torre.matrixWorld); vB.set(1.6, -0.22, 0).applyMatrix4(piv.matrixWorld); K.entre(cilE, torre.worldToLocal(vA.clone()), torre.worldToLocal(vB.clone())); };
+    // punta en el mundo: gira la torreta, inclina y extiende la pluma; el gancho cuelga a plomo a yGancho
+    g.pose = (tip, yG, pieza, mat) => { g.updateMatrixWorld(true); const loc = g.worldToLocal(vT.copy(tip)); torre.rotation.y = Math.atan2(-(loc.z), loc.x); torre.updateMatrixWorld(true);
+      const lp = torre.worldToLocal(vT.copy(tip)), dh = Math.hypot(lp.x - piv.position.x, lp.z), dv = lp.y - piv.position.y; piv.rotation.z = Math.atan2(dv, dh); largo(Math.hypot(dh, dv)); piston();
+      punta.getWorldPosition(vP); const y = Math.min(yG, vP.y - 0.6); gancho.position.set(vP.x, y, vP.z); gancho.rotation.y = -(pieza ? pieza.rot || 0 : 0); K.entre(cable, new T.Vector3(vP.x, vP.y - 0.12, vP.z), new T.Vector3(vP.x, y + 0.34, vP.z));
+      cable.visible = gancho.visible = true; esl.visible = !!pieza;
+      if (pieza) { carga.visible = true; carga.scale.set(pieza.sx, pieza.sy, pieza.sz); carga.position.set(vP.x, y - 0.4 - pieza.sy / 2, vP.z); carga.rotation.set(0, -(pieza.rot || 0), 0); if (mat) carga.material = mat; } else carga.visible = false; };
+    g.plegar = () => { torre.rotation.y = 0; piv.rotation.z = 0.12; largo(LS); piston(); punta.getWorldPosition(vP); gancho.position.set(vP.x, vP.y - 1.0, vP.z); K.entre(cable, new T.Vector3(vP.x, vP.y - 0.12, vP.z), new T.Vector3(vP.x, vP.y - 0.66, vP.z)); carga.visible = false; esl.visible = false; };
+    g.pivote = (out = new T.Vector3()) => { g.updateMatrixWorld(true); return piv.getWorldPosition(out); };
+    g.puntaMundo = (out = new T.Vector3()) => { g.updateMatrixWorld(true); return punta.getWorldPosition(out); };
+    g.partes = { torre, piv, punta, cable, gancho, carga };
+    g.mostrar = (v) => { g.visible = cable.visible = gancho.visible = v; if (!v) carga.visible = false; };
+    g.baliza = baliza; g.LMAX = 5 * LS - 4 * 0.4; g.plegar(); return g;
+  };
+
+  // ---------- forma natural de un montón (CC 4.0) ----------
+  // No es un cono de torno: son varios lóbulos de vertido (cada uno con el talud de reposo, cresta redondeada y pie tendido),
+  // con contorno irregular y grumos. El volumen se integra en rejilla y la forma se escala para que el volumen aparente sea
+  // el del dato (el cono de referencia r, h). H(x, z) da la altura de la superficie final; sirve para posar objetos y personas.
+  K.formaMonton = function (o) {
+    const R = FX.rng((o.semilla || 9) * 31 + 7), tan = o.h / o.r, nl = o.lobulos != null ? o.lobulos : 3, fa = [R() * 6.283, R() * 6.283, R() * 6.283, R() * 6.283];
+    const L = [{ x: 0, z: 0, r: 0.92, a: 0, e: 1.15 }]; for (let i = 0; i < nl; i++) { const a = i / nl * 6.283 + R() * 1.2, d = 0.42 + R() * 0.34; L.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r: 0.52 + R() * 0.3, a, e: 1.15 + R() * 0.45 }); } // lóbulos alargados en su dirección de vertido
+    const f = (q) => { const c = 0.22, t2 = 0.14; let y = q < t2 ? q * q / (2 * t2) : q - t2 / 2; const top = 1 - c; if (q > top) { const e = q - top; y = (top - t2 / 2) + e - e * e / (2 * c); } return y; };
+    const lob = (l, x, z) => { const dx0 = x - l.x, dz0 = z - l.z, ca = Math.cos(l.a), sa = Math.sin(l.a), dx = (dx0 * ca + dz0 * sa) / l.e, dz = -dx0 * sa + dz0 * ca, a = Math.atan2(dz, dx), rr = l.r * (1 + 0.09 * Math.sin(3 * a + fa[0] + l.x * 5) + 0.05 * Math.sin(5 * a + fa[1]) + 0.03 * Math.sin(9 * a + fa[2])), q = 1 - Math.hypot(dx, dz) / rr; return q <= 0 ? 0 : tan * rr * f(q); };
+    const smax = (a, b, k) => { const hh = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + hh * hh * k * 0.25; };
+    const grumo = (x, z) => 0.5 * Math.sin(x * 7.1 + fa[0]) * Math.sin(z * 6.3 + fa[1]) + 0.3 * Math.sin(x * 13.7 + z * 11.9 + fa[2]) + 0.2 * Math.sin(x * 23.3 - z * 19.1 + fa[3]);
+    const H1 = (x, z) => { let y = 0; for (const l of L) y = y > 0 ? smax(y, lob(l, x, z), 0.12 * tan) : lob(l, x, z); return y > 0 ? y * (1 + 0.035 * grumo(x, z)) + 0.012 * tan * grumo(x * 3, z * 3) * Math.min(1, y / (0.1 * tan)) : 0; };
+    // volumen de la forma unitaria y escala que da el volumen del dato
+    const E = 1.75, NV = 140, dd = 2 * E / NV; let V = 0, ymax = 0, rmax = 0; for (let i = 0; i < NV; i++) for (let j = 0; j < NV; j++) { const x = -E + (i + 0.5) * dd, z = -E + (j + 0.5) * dd, y = H1(x, z); if (y > 0) { V += y * dd * dd; ymax = Math.max(ymax, y); rmax = Math.max(rmax, Math.hypot(x, z)); } }
+    const S = o.r * Math.cbrt((Math.PI * tan / 3) / V), H = (x, z) => H1(x / S, z / S) * S;
+    // malla: rejilla con solo las celdas que pisan el montón (el resto, fuera)
+    const NG = o.res || 110, pos = [], uv = [], idx = [], id = new Int32Array((NG + 1) * (NG + 1)).fill(-1), Y = new Float32Array((NG + 1) * (NG + 1));
+    for (let i = 0; i <= NG; i++) for (let j = 0; j <= NG; j++) { const x = (-E + i * 2 * E / NG) * S, z = (-E + j * 2 * E / NG) * S; Y[i * (NG + 1) + j] = H(x, z); }
+    const v = (i, j) => { const k = i * (NG + 1) + j; if (id[k] < 0) { const x = (-E + i * 2 * E / NG) * S, z = (-E + j * 2 * E / NG) * S, y = Y[k]; id[k] = pos.length / 3; pos.push(x, y > 0 ? y : -0.06 * S * 0.1, z); uv.push(x / (2 * S), z / (2 * S)); } return id[k]; };
+    for (let i = 0; i < NG; i++) for (let j = 0; j < NG; j++) { const a = i * (NG + 1) + j, b = a + NG + 1; if (Y[a] <= 0 && Y[a + 1] <= 0 && Y[b] <= 0 && Y[b + 1] <= 0) continue; const A = v(i, j), B2 = v(i + 1, j), C = v(i, j + 1), D2 = v(i + 1, j + 1); idx.push(A, C, B2, B2, C, D2); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const nrm = (x, z, out) => { const e = 0.04 * S; return out.set(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize(); };
+    const muestra = (Rr) => { for (let k = 0; k < 60; k++) { const x = (Rr() * 2 - 1) * E * S, z = (Rr() * 2 - 1) * E * S, y = H(x, z); if (y > 0.015 * S) return [x, y, z]; } return [0, H(0, 0), 0]; };
+    const lobuloDe = (x, z) => { let best = L[0], bv = -1; for (const l of L) { const y = lob(l, x / S, z / S); if (y > bv) { bv = y; best = l; } } return { x: best.x * S, z: best.z * S, y: H(best.x * S, best.z * S) }; };
+    return { H, geo, nrm, muestra, lobuloDe, S, r: rmax * S, h: ymax * S, L };
   };
 
   // ---------- montón que se forma por lluvia de objetos ----------
-  // Cono con talud natural (r, h) cuyo núcleo crece con k (0..1, volumen ∝ k). Cada objeto tiene su k de llegada: cae del cielo
-  // dando vueltas, toca la superficie del montón en ese momento y se queda; los que llegan pronto quedan enterrados por los
-  // siguientes (el núcleo opaco los tapa). La mitad de los objetos llega al final sobre la superficie definitiva (la piel).
-  // capas: [{ geo, mat, pal, n }] comparten el mismo cono. pintar(k, t) solo recalcula lo que cambia (rebobinar: todo).
+  // Montón de forma natural (K.formaMonton) cuyo volumen crece con k (0..1, volumen ∝ k; la forma se escala con ∛k). Cada objeto
+  // tiene su k de llegada: cae del cielo dando vueltas, toca la superficie del montón en ese momento y se queda; los que llegan
+  // pronto quedan enterrados por los siguientes (el núcleo opaco los tapa). La mitad llega al final sobre la superficie definitiva.
+  // capas: [{ geo, mat, pal, n }] comparten el mismo montón. pintar(k, t) solo recalcula lo que cambia (rebobinar: todo).
   K.montonLluvia = function (o) {
-    const g = new T.Group(), r = o.r, h = o.h, alt = o.altura || Math.max(14, h * 2.2), dk = o.dk || 0.09, R = FX.rng(o.semilla || 9), dummy = new T.Object3D(), e = new T.Euler(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), nrm = new T.Vector3();
-    const perfil = []; for (let k = 0; k <= 16; k++) { const s = k / 16; perfil.push(new T.Vector2(r * (1 - s) + 0.001, h * s * (1 + 0.035 * Math.sin(s * 9)))); }
-    const nucMat = new T.MeshStandardMaterial({ color: o.nucleo || 0x9fb0b8, roughness: 0.85, map: OB.tex.bala() }); nucMat.map = nucMat.map.clone(); nucMat.map.repeat.set(6, 3); nucMat.map.wrapS = nucMat.map.wrapT = T.RepeatWrapping; nucMat.map.needsUpdate = true;
-    const nuc = new T.Mesh(new T.LatheGeometry(perfil, 56), nucMat); nuc.castShadow = nuc.receiveShadow = true; g.add(nuc);
-    const tal = Math.atan2(h, r);
+    const g = new T.Group(), alt = o.altura || Math.max(14, o.h * 2.2), dk = o.dk || 0.09, R = FX.rng(o.semilla || 9), dummy = new T.Object3D(), e = new T.Euler(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), nrm = new T.Vector3();
+    const F = K.formaMonton({ r: o.r, h: o.h, semilla: o.semilla, lobulos: o.lobulos }), h = F.h, r = F.r;
+    const nucMat = new T.MeshStandardMaterial({ color: o.nucleo || 0x9fb0b8, roughness: 0.85, map: OB.tex.bala() }); nucMat.map = nucMat.map.clone(); nucMat.map.repeat.set(Math.max(3, r * 0.9), Math.max(3, r * 0.9)); nucMat.map.wrapS = nucMat.map.wrapT = T.RepeatWrapping; nucMat.map.needsUpdate = true;
+    const nuc = new T.Mesh(F.geo, nucMat); nuc.castShadow = nuc.receiveShadow = true; g.add(nuc);
+    const ST = 14; // k, x, y, z, rot (3), giro, desvío x, desvío z, ¿suelta?, vertido x, vertido z, cota del vertido
     const capas = o.capas.map((c, ci) => { const n = c.n, im = OB.instancias(c.geo, c.mat, n, c.pal, (o.semilla || 9) * 7 + ci); im.castShadow = false; im.frustumCulled = false; g.add(im);
-      const D = new Float32Array(n * 11); // k, x, y, z (llegada), rotación final (3), giro, desvío x, desvío z, ¿lluvia suelta?
+      const D = new Float32Array(n * ST);
       const ks = []; for (let i = 0; i < n; i++) ks.push(i < n * 0.5 ? R() * 0.86 : 0.86 + R() * 0.14); ks.sort((a, b) => a - b);
-      for (let i = 0; i < n; i++) { const k = ks[i], piel = k >= 0.86, s = piel ? 1 : Math.cbrt(Math.max(0.002, k)), a = R() * Math.PI * 2, rho = Math.sqrt(R()) * 0.98, rr = r * s * rho, y = (r * s - rr) * Math.tan(tal) + 0.03;
-        nrm.set(Math.cos(a) * Math.sin(tal), Math.cos(tal), Math.sin(a) * Math.sin(tal)); q.setFromUnitVectors(up, nrm); const tum = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2 * (R() < 0.75 ? 1 : 0), R() * 6.28, R() * 0.6)); q.multiply(tum); e.setFromQuaternion(q);
-        const ra = R() * Math.PI * 2, rs = Math.sqrt(R()) * (o.chorro || 0.8);
-        D.set([k, Math.cos(a) * rr, y, Math.sin(a) * rr, e.x, e.y, e.z, 2 + R() * 6, Math.cos(ra) * rs, Math.sin(ra) * rs, R() < (o.lluvia != null ? o.lluvia : 0.2) ? 1 : 0], i * 11); }
+      for (let i = 0; i < n; i++) { const k = ks[i], piel = k >= 0.86, s = piel ? 1 : Math.cbrt(Math.max(0.002, k)), [x, y, z] = F.muestra(R);
+        F.nrm(x, z, nrm); q.setFromUnitVectors(up, nrm); const tum = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2 * (R() < 0.75 ? 1 : 0), R() * 6.28, R() * 0.6)); q.multiply(tum); e.setFromQuaternion(q);
+        const ra = R() * Math.PI * 2, rs = Math.sqrt(R()) * (o.chorro || 0.8), lb = F.lobuloDe(x, z);
+        D.set([k, x * s, y * s + 0.03, z * s, e.x, e.y, e.z, 2 + R() * 6, Math.cos(ra) * rs, Math.sin(ra) * rs, R() < (o.lluvia != null ? o.lluvia : 0.2) ? 1 : 0, lb.x, lb.z, lb.y], i * ST); }
       return { im, n, D }; });
-    let kPrev = -1; const dr = dk * 0.42, yApice = (k) => h * Math.cbrt(Math.max(0.001, k));
-    // vertido: la mayoría cae en columna sobre el ápice del montón del momento y rueda talud abajo hasta su sitio (como un
-    // árido que se vierte); una parte llueve suelta sobre todo el montón. Al llegar, un pequeño rebote.
-    const poner = (C, i, k, t) => { const D = C.D, b = i * 11, ki = D[b], ta = ki - dk, tb = ki - dr;
+    let kPrev = -1; const dr = dk * 0.42;
+    // vertido: la mayoría cae en columna sobre la cresta de su lóbulo (la del montón de ese momento) y rueda talud abajo hasta su
+    // sitio, como un árido que se vierte; una parte llueve suelta sobre todo el montón. Al llegar, un pequeño rebote.
+    const poner = (C, i, k) => { const D = C.D, b = i * ST, ki = D[b], ta = ki - dk, tb = ki - dr;
       if (k < ta) { dummy.scale.setScalar(0.0001); dummy.position.set(0, -50, 0); }
       else if (D[b + 10] > 0.5 || k >= ki) { if (k < ki) { const tau = (k - ta) / dk, f = 1 - tau * tau; dummy.position.set(D[b + 1] + D[b + 8] * 4 * f, D[b + 2] + alt * f, D[b + 3] + D[b + 9] * 4 * f); const sp = D[b + 7] * f * 3; dummy.rotation.set(D[b + 4] + sp, D[b + 5] + sp * 0.7, D[b + 6] + sp * 0.4); }
         else { const reb = k - ki < 0.014 ? Math.abs(Math.sin((k - ki) / 0.014 * Math.PI * 2)) * 0.16 * (1 - (k - ki) / 0.014) : 0; dummy.position.set(D[b + 1], D[b + 2] + reb, D[b + 3]); dummy.rotation.set(D[b + 4], D[b + 5], D[b + 6]); } dummy.scale.setScalar(1); }
-      else if (k < tb) { const tau = (k - ta) / (tb - ta), ya = yApice(tb) + 0.1; dummy.position.set(D[b + 8], lerp(ya + alt, ya, tau * tau), D[b + 9]); const sp = D[b + 7] * (1 - tau) * 4; dummy.rotation.set(sp + D[b + 4], sp * 0.6 + D[b + 5], sp * 0.3); dummy.scale.setScalar(1); }
-      else { const tau = (k - tb) / dr, ya = yApice(tb) + 0.1, x0 = D[b + 8], z0 = D[b + 9], x1 = D[b + 1], z1 = D[b + 3], te = 1 - (1 - tau) * (1 - tau), dist = Math.hypot(x1 - x0, z1 - z0);
-        dummy.position.set(lerp(x0, x1, te), lerp(ya, D[b + 2], te) + Math.abs(Math.sin(tau * Math.PI * 3)) * 0.35 * (1 - tau), lerp(z0, z1, te)); const rodar = te * dist / 0.18; dummy.rotation.set(D[b + 4] + rodar, D[b + 5], D[b + 6] + rodar * 0.3); dummy.scale.setScalar(1); }
+      else { const sb = Math.cbrt(Math.max(0.001, tb)), x0 = D[b + 11] * sb + D[b + 8], z0 = D[b + 12] * sb + D[b + 9], ya = D[b + 13] * sb + 0.1;
+        if (k < tb) { const tau = (k - ta) / (tb - ta); dummy.position.set(x0, lerp(ya + alt, ya, tau * tau), z0); const sp = D[b + 7] * (1 - tau) * 4; dummy.rotation.set(sp + D[b + 4], sp * 0.6 + D[b + 5], sp * 0.3); dummy.scale.setScalar(1); }
+        else { const tau = (k - tb) / dr, x1 = D[b + 1], z1 = D[b + 3], te = 1 - (1 - tau) * (1 - tau), dist = Math.hypot(x1 - x0, z1 - z0);
+          dummy.position.set(lerp(x0, x1, te), lerp(ya, D[b + 2], te) + Math.abs(Math.sin(tau * Math.PI * 3)) * 0.35 * (1 - tau), lerp(z0, z1, te)); const rodar = te * dist / 0.18; dummy.rotation.set(D[b + 4] + rodar, D[b + 5], D[b + 6] + rodar * 0.3); dummy.scale.setScalar(1); } }
       dummy.updateMatrix(); C.im.setMatrixAt(i, dummy.matrix); };
-    const buscar = (D, n, k) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (D[m * 11] < k) lo = m + 1; else hi = m; } return lo; };
+    const buscar = (D, n, k) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (D[m * ST] < k) lo = m + 1; else hi = m; } return lo; };
     g.pintar = (k, t) => { k = cl(k); const s = Math.max(0.0001, Math.cbrt(k)); nuc.scale.set(s, s, s); nuc.visible = k > 0.002; if (k === kPrev) return; const todo = kPrev < 0 || k < kPrev || k - kPrev > 0.12;
-      capas.forEach(C => { if (todo) { for (let i = 0; i < C.n; i++) poner(C, i, k, t); } else { const a = buscar(C.D, C.n, kPrev - 0.001), b = buscar(C.D, C.n, k + dk + 0.001); for (let i = a; i < Math.min(C.n, b); i++) poner(C, i, k, t); } C.im.instanceMatrix.needsUpdate = true; }); kPrev = k; };
-    g.userData = { r, h }; g.pintar(0, 0); return g;
+      capas.forEach(C => { if (todo) { for (let i = 0; i < C.n; i++) poner(C, i, k); } else { const a = buscar(C.D, C.n, kPrev - 0.001), b = buscar(C.D, C.n, k + dk + 0.001); for (let i = a; i < Math.min(C.n, b); i++) poner(C, i, k); } C.im.instanceMatrix.needsUpdate = true; }); kPrev = k; };
+    g.altura = F.H; g.forma = F; g.userData = { r, h }; g.pintar(0, 0); return g;
   };
 
   // ---------- textura de superficie iPath: hormigón con árido fino, estriado antideslizante, fibra de acero que asoma y canto ----------

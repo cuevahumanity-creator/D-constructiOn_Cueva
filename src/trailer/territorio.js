@@ -43,7 +43,7 @@
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
       const agua = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x23495a, roughness: 0.06, metalness: 0.45 })); agua.receiveShadow = true; g.add(agua); }
     // carreteras (cinta de asfalto con eje) y camiones por flujo
-    const RUTAS = [[N.ciudad, [-60, 90], N.cgm], [N.cgm, [-120, -10], N.islab], [N.cgm, [-40, 42], [40, 42], N.plaex], [[40, 42], [80, -6], N.tablero], [N.eolico, [-58, -62], N.islab], [N.casas, [2, 42]], [N.islab, [-40, -40], [20, -36], N.tablero]].map(r => r.map(p => p.isVector3 ? new T.Vector3(p.x, 0.07, p.z) : new T.Vector3(p[0], 0.07, p[1])));
+    const RUTAS = [[N.ciudad, [-90, 110], N.cgm], [N.eolico, [-60, -50], N.plaex], [N.islab, [-50, 44], N.casas], [N.plaex, [-48, -4], N.casas], [N.casas, [2, 42]], [N.tablero, [-160, -60], [-60, -80], N.eolico]] /* CC 4.0: el hub (gestor + fábricas) reparte al barrio */.map(r => r.map(p => p.isVector3 ? new T.Vector3(p.x, 0.07, p.z) : new T.Vector3(p[0], 0.07, p[1])));
     const asf = K.mS(0xffffff, { roughness: 0.92, map: OB.tex.asfalto(60) }), raya = K.brillo(0xf2f2f2, 0.9);
     const curvas = RUTAS.map(pts => { const cur = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.2), L = cur.getLength(), n = Math.max(8, Math.round(L / 4)), pos = [], idx = [], ry = [];
       for (let i = 0; i <= n; i++) { const p = cur.getPointAt(i / n), tg = cur.getTangentAt(i / n), nx = -tg.z, nz = tg.x; pos.push(p.x + nx * 3.4, 0.07, p.z + nz * 3.4, p.x - nx * 3.4, 0.07, p.z - nz * 3.4); if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
