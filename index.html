@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-constructiOn · CUEVA</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="src/ui/marca.css">
+<style>
+  :root { --lima: #c6f432; --cian: #56dce6; --ink: #f2f6f8; --mute: #93a3ad; --bg: #05090d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 400 15px/1.5 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  #fondo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .velo { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 42%, rgba(5, 9, 13, .2), rgba(5, 9, 13, .86) 70%); pointer-events: none; }
+  main { position: relative; z-index: 2; height: 100%; display: grid; place-items: center; padding: 24px; }
+  .caja { width: min(560px, 100%); text-align: center; }
+  .ceja { font: 600 11.5px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .22em; text-transform: uppercase; color: var(--cian); margin-bottom: 22px; }
+  h1 { margin: 0 0 14px; font-size: clamp(46px, 8vw, 104px); line-height: .95; }
+  h1 .dc-marca { font-size: 1em; }
+  .lema { color: #c9d5db; font-size: clamp(15px, 1.6vw, 18px); max-width: 470px; margin: 0 auto 34px; }
+  form { display: flex; gap: 10px; justify-content: center; }
+  input { width: 220px; height: 50px; border-radius: 12px; border: 1px solid rgba(198, 244, 50, .35); background: rgba(10, 18, 24, .72); color: #fff; text-align: center; font: 600 20px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .4em; outline: none; backdrop-filter: blur(8px); transition: border-color .2s, box-shadow .2s; }
+  input:focus { border-color: var(--lima); box-shadow: 0 0 0 4px rgba(198, 244, 50, .14); }
+  button { height: 50px; padding: 0 24px; border: 0; border-radius: 12px; background: var(--lima); color: #0b1200; font: 700 15px/1 Inter, system-ui, sans-serif; cursor: pointer; transition: transform .15s, filter .15s; }
+  button:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .msg { min-height: 22px; margin-top: 14px; font-size: 13px; color: #ff8a7a; }
+  .err input { animation: sac .35s; border-color: #ff8a7a; }
+  @keyframes sac { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+  .ruta { display: flex; justify-content: center; gap: 8px; margin-top: 34px; font: 600 11px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
+  .ruta span { padding: 8px 11px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 999px; }
+  .ruta span.on { color: var(--lima); border-color: rgba(198, 244, 50, .45); }
+  .pie { position: fixed; left: 0; right: 0; bottom: 18px; z-index: 2; text-align: center; font-size: 11.5px; color: #6f7f88; }
+  .pie img { height: 16px; vertical-align: -3px; opacity: .8; margin-right: 6px; }
+  .salida { position: fixed; inset: 0; z-index: 5; background: #000; opacity: 0; pointer-events: none; transition: opacity .9s; }
+  .salida.v { opacity: 1; }
+  .ok .caja { transition: transform .9s, opacity .9s; transform: scale(1.04); opacity: 0; }
+</style>
+</head>
+<body>
+<canvas id="fondo"></canvas><div class="velo"></div>
+<main>
+  <div class="caja">
+    <div class="ceja">CUEVA · procesos y arquitectura con residuo</div>
+    <h1><b class="dc-marca inv">D-constructi<img class="dc-o" src="recursos/marcas/cueva-o.svg" alt="O">n</b></h1>
+    <p class="lema">Toda casa es un banco de materiales; todo residuo, una casa por llegar.</p>
+    <form id="f" autocomplete="off">
+      <input id="clave" type="password" inputmode="numeric" placeholder="······" aria-label="Clave de acceso" autofocus>
+      <button type="submit">Entrar</button>
+    </form>
+    <div class="msg" id="msg"></div>
+    <div class="ruta"><span class="on">01 · Clave</span><span>02 · Tráiler</span><span>03 · Plataforma</span></div>
+  </div>
+</main>
+<div class="pie"><img src="recursos/marcas/cueva-blanco.svg" alt="CUEVA">Estudio conceptual · cian = documentado · ámbar ◇ = hipótesis · sin aptitud para obra acreditada</div>
+<div class="salida" id="salida"></div>
+<script>
+/* Acceso: la clave se compara por su huella SHA-256 (no aparece en claro en el código). Es una puerta de cortesía, no una
+   protección: un sitio estático no puede guardar secretos. Tras la clave: tráiler → plataforma. */
+(function () {
+  'use strict';
+  const HUELLA = '40df21b7d0d71ac45ec4d8fc085caeeb9944a0d7c899f2da2d53291c0ed82a1a', SAL = 'cueva·dcon·';
+  // SHA-256 compacto (funciona también desde file://, sin crypto.subtle)
+  function sha256(txt) { const b = new TextEncoder().encode(txt), K = [], H = [], p = (n) => { for (let f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; }; const frac = (x) => ((x - Math.floor(x)) * 4294967296) | 0;
+    for (let n = 2, i = 0; i < 64; n++) if (p(n)) { if (i < 8) H[i] = frac(Math.pow(n, 1 / 2)); K[i++] = frac(Math.pow(n, 1 / 3)); }
+    const l = b.length, w = ((l + 9 + 63) >> 6) << 4, m = new Int32Array(w); for (let i = 0; i < l; i++) m[i >> 2] |= b[i] << (24 - (i % 4) * 8); m[l >> 2] |= 0x80 << (24 - (l % 4) * 8); m[w - 1] = l * 8;
+    const r = (x, n) => (x >>> n) | (x << (32 - n)), W = new Int32Array(64);
+    for (let j = 0; j < w; j += 16) { let [a, bb, c, d, e, f, g, h] = H; for (let i = 0; i < 64; i++) { W[i] = i < 16 ? m[j + i] : (r(W[i - 2], 17) ^ r(W[i - 2], 19) ^ (W[i - 2] >>> 10)) + W[i - 7] + (r(W[i - 15], 7) ^ r(W[i - 15], 18) ^ (W[i - 15] >>> 3)) + W[i - 16] | 0;
+        const t1 = h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i] | 0, t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c)) | 0; h = g; g = f; f = e; e = d + t1 | 0; d = c; c = bb; bb = a; a = t1 + t2 | 0; }
+      H[0] = H[0] + a | 0; H[1] = H[1] + bb | 0; H[2] = H[2] + c | 0; H[3] = H[3] + d | 0; H[4] = H[4] + e | 0; H[5] = H[5] + f | 0; H[6] = H[6] + g | 0; H[7] = H[7] + h | 0; }
+    return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join(''); }
+  const f = document.getElementById('f'), inp = document.getElementById('clave'), msg = document.getElementById('msg');
+  f.addEventListener('submit', (e) => { e.preventDefault(); if (sha256(SAL + inp.value.trim()) === HUELLA) { try { sessionStorage.setItem('dcon-acceso', '1'); } catch (x) {} document.body.classList.add('ok'); document.getElementById('salida').classList.add('v'); setTimeout(() => location.href = 'trailer.html', 950); }
+    else { msg.textContent = 'Clave incorrecta'; f.classList.remove('err'); void f.offsetWidth; f.classList.add('err'); inp.select(); } });
+  // fondo: campo de escamas de plástico que derivan hacia una casa en línea (canvas 2D, ligero)
+  const cv = document.getElementById('fondo'), x = cv.getContext('2d'); let W = 0, Hh = 0, dpr = Math.min(2, window.devicePixelRatio || 1);
+  const tam = () => { W = innerWidth; Hh = innerHeight; cv.width = W * dpr; cv.height = Hh * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }; addEventListener('resize', tam); tam();
+  const COL = ['#56dce6', '#c6f432', '#e8894a', '#b79cf2', '#e9eef2', '#2f5f9e', '#d64541', '#f2c14e'], N = 520, P = [];
+  let s = 7; const R = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  for (let i = 0; i < N; i++) P.push({ x: R(), y: R(), z: 0.2 + R() * 0.8, a: R() * 6.28, v: 0.2 + R() * 0.8, c: COL[Math.floor(R() * COL.length)], w: 3 + R() * 9 });
+  const casa = [[-1, .2], [-1, -.35], [0, -.85], [1, -.35], [1, .2], [-1, .2]];
+  function pintar(t) { requestAnimationFrame(pintar); t /= 1000; x.clearRect(0, 0, W, Hh); const cx = W / 2, cy = Hh * 0.5, S = Math.min(W, Hh) * 0.32;
+    x.globalAlpha = 0.07 + 0.04 * Math.sin(t * 0.8); x.strokeStyle = '#c6f432'; x.lineWidth = 1.2; x.beginPath(); casa.forEach(([u, v], i) => { const px = cx + u * S, py = cy + v * S; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+    for (const q of P) { const ang = q.a + t * 0.05 * q.v, r = (0.15 + ((q.y + t * 0.012 * q.v) % 1)) * Math.max(W, Hh) * 0.7, px = cx + Math.cos(ang) * r * (0.6 + q.x * 0.6), py = cy + Math.sin(ang) * r * 0.55;
+      x.globalAlpha = 0.18 + q.z * 0.5; x.fillStyle = q.c; x.save(); x.translate(px, py); x.rotate(ang * 2 + t * q.v); const w = q.w * q.z; x.fillRect(-w / 2, -w / 5, w, w / 2.5); x.restore(); }
+    x.globalAlpha = 1; }
+  requestAnimationFrame(pintar);
+})();
+</script>
+</body>
+</html>

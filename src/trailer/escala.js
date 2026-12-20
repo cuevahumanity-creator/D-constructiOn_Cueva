@@ -1,0 +1,107 @@
+/* D-constructiOn · tráiler · «la casa en residuo» y «de cosas a casa» (CC 3.7: montones por lluvia de objetos).
+   Escala real: el plástico que desvía la casa Natura traducida (balance D-con del núcleo) convertido en objetos cotidianos
+   con masas unitarias declaradas ◇, primero esparcidos por el paisaje (todas las sillas, una a una, instanciadas) y luego
+   en volumen aparente (montones de botellas y de pajitas con talud natural, balas prensadas apiladas) junto a la casa.
+   Después, la transformación: los objetos giran en remolino, se trituran en escamas y las escamas construyen la casa. */
+(function (root) {
+  'use strict';
+  const T = root.THREE, TR = root.TRAILER, FX = TR.fx, OB = TR.obj;
+  const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, lerp = (a, b, t) => a + (b - a) * t, rango = (u, a, b) => cl((u - a) / (b - a));
+  const TALUD = 32 * Math.PI / 180; // ángulo de reposo de un montón suelto ◇
+
+  TR.escala = function (ctx) {
+    const { escena, D } = ctx, M = OB.materiales(), g = new T.Group(); g.visible = false; escena.add(g);
+    const R = FX.rng(2024), dummy = new T.Object3D(), q = new T.Quaternion(), e = new T.Euler();
+    const kg = D.bal.plastico, U = OB.UNIDAD, DEN = OB.DENSIDAD;
+    const b = D.box, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, rCasa = Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2;
+    g.position.set(cx, 0, cz); const yT = D.casa.yTerreno != null ? D.casa.yTerreno : -0.18;
+    const cifras = { kg, sillas: kg * 1000 / U.silla.g, botellas: kg * 1000 / U.botella.g, pajitas: kg * 1000 / U.pajita.g, vBot: kg / DEN.botella, vPaj: kg / DEN.pajita, vBala: kg / DEN.bala, masaBala: 1.1 * 0.75 * 0.95 * DEN.bala };
+    cifras.balas = Math.ceil(kg / cifras.masaBala);
+
+    // ---------- 1 · sillas esparcidas (todas) ----------
+    const nS = Math.round(cifras.sillas), RS = Math.sqrt((nS * 0.32 / 0.22) / Math.PI + (rCasa + 4) ** 2); // ~22 % del suelo cubierto
+    const posS = new Float32Array(nS * 8); // x, z, ry, pose, t, h0, spin, —
+    for (let i = 0; i < nS; i++) { let x, z; do { const r = Math.sqrt(lerp((rCasa + 3) ** 2, RS * RS, R())), a = R() * Math.PI * 2; x = Math.cos(a) * r; z = Math.sin(a) * r; } while (Math.abs(x) < (b.max.x - b.min.x) / 2 + 2 && Math.abs(z) < (b.max.z - b.min.z) / 2 + 2);
+      posS.set([x, z, R() * Math.PI * 2, R() < 0.55 ? 0 : R() < 0.5 ? 1 : 2, Math.hypot(x, z) / RS * 0.75 + R() * 0.2, 8 + R() * 14, R() * 6, 0], i * 8); }
+    const cerca = [], lejos = []; for (let i = 0; i < nS; i++) (Math.hypot(posS[i * 8], posS[i * 8 + 1]) < 34 ? cerca : lejos).push(i);
+    const sillasC = OB.instancias(OB.silla(true), M.pp, cerca.length, OB.PALETA.silla, 3), sillasL = OB.instancias(OB.silla(false), M.pp, lejos.length, OB.PALETA.silla, 4); sillasL.castShadow = false;
+    g.add(sillasC, sillasL);
+    const POSE = [[0, 0, 0, 0], [-Math.PI / 2 + 0.18, 0, 0, 0.235], [0, 0, Math.PI / 2 - 0.1, 0.25]]; // de pie, de espaldas, de lado (rot x, y, z, altura)
+    let sillasK = -1;
+    function sillas(k) { // k: 0 → caen, 1 → en el suelo
+      if (Math.abs(k - sillasK) < 1e-4) return; sillasK = k;
+      [[sillasC, cerca], [sillasL, lejos]].forEach(([im, L]) => { for (let j = 0; j < L.length; j++) { const i = L[j], o = i * 8, P = POSE[posS[o + 3]], kk = sm(rango(k, posS[o + 4] * 0.8, posS[o + 4] * 0.8 + 0.2)), fall = 1 - kk;
+        dummy.position.set(posS[o], yT + P[3] + fall * fall * posS[o + 5], posS[o + 1]); e.set(P[0] + fall * posS[o + 6], posS[o + 2] + fall * 2, P[2] + fall * posS[o + 6] * 0.5, 'YXZ'); dummy.rotation.copy(e);
+        dummy.scale.setScalar(kk > 0 || k > 0 ? 1 : 0.0001); dummy.updateMatrix(); im.setMatrixAt(j, dummy.matrix); } im.instanceMatrix.needsUpdate = true; });
+    }
+    function hundirSillas(k) { sillasC.position.y = sillasL.position.y = -k * 1.2; sillasC.visible = sillasL.visible = k < 0.999; }
+
+    // ---------- 2 · montones con talud (botellas y pajitas) ----------
+    const tan = Math.tan(TALUD), radioMonton = (V) => Math.cbrt(3 * V / (Math.PI * tan));
+    function monton(V, xC, zC, geo, mat, pal, nSup, colorInt, semilla) {
+      const r = radioMonton(V), h = r * tan, gm = new T.Group(); gm.position.set(xC, yT, zC); g.add(gm);
+      // núcleo: cono con perfil irregular (ruido) y textura del material compactado
+      const perfil = []; for (let k = 0; k <= 16; k++) { const s = k / 16; perfil.push(new T.Vector2(r * (1 - s) + 0.001, h * s * (1 + 0.04 * Math.sin(s * 9)))); }
+      const nuc = new T.Mesh(new T.LatheGeometry(perfil, 48), new T.MeshStandardMaterial({ color: colorInt, roughness: 0.8, map: OB.tex.bala(), metalness: 0 })); nuc.material.map = nuc.material.map.clone(); nuc.material.map.repeat.set(6, 3); nuc.material.map.needsUpdate = true;
+      nuc.receiveShadow = true; nuc.castShadow = true; gm.add(nuc);
+      // superficie: objetos tumbados sobre el talud (cada uno es uno real; debajo hay millones más)
+      const im = OB.instancias(geo, mat, nSup, pal, semilla), RR = FX.rng(semilla * 13), n0 = new T.Vector3(), up = new T.Vector3(0, 1, 0), m4 = new T.Matrix4();
+      for (let i = 0; i < nSup; i++) { const a = RR() * Math.PI * 2, s = Math.sqrt(RR()), rr = r * s, y = (r - rr) * tan + 0.04;
+        n0.set(Math.cos(a) * Math.sin(TALUD), Math.cos(TALUD), Math.sin(a) * Math.sin(TALUD)); q.setFromUnitVectors(up, n0);
+        const tumb = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2 * (RR() < 0.8 ? 1 : 0), RR() * 6.28, RR() * 0.6)); q.multiply(tumb);
+        dummy.position.set(Math.cos(a) * rr, y, Math.sin(a) * rr); dummy.quaternion.copy(q); dummy.scale.setScalar(1); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }
+      im.instanceMatrix.needsUpdate = true; im.castShadow = false; gm.add(im);
+      gm.userData = { r, h, nuc, im }; return gm;
+    }
+    const geoBot = OB.botella(), geoPaj = OB.pajita();
+    // CC 3.7: los montones se forman por lluvia real (K.montonLluvia): cada objeto cae, toca el talud y se queda; los primeros
+    // quedan enterrados. Mismo volumen aparente y mismo talud que antes.
+    const lluvioso = (V, xC, zC, geo, mat, pal, n, colorInt, semilla) => { const r = radioMonton(V), h = r * tan, gm = TR.kit.montonLluvia({ r, h, capas: [{ geo, mat, pal, n }], nucleo: colorInt, semilla, altura: Math.max(16, h * 2.6), deriva: r * 0.5 }); gm.position.set(xC, yT, zC); g.add(gm); gm.visible = false; return gm; };
+    const MB = lluvioso(cifras.vBot, rCasa + radioMonton(cifras.vBot) + 6, -2, geoBot, M.pet, OB.PALETA.botella, 11000, 0x9fc6d6, 5);
+    const MP = lluvioso(cifras.vPaj, -(rCasa + radioMonton(cifras.vPaj) + 6), 4, geoPaj, M.pajita, OB.PALETA.pajita, 18000, 0xd9cfc4, 7);
+    const lluviaB = { visible: false, pintar() {} }, lluviaP = { visible: false, pintar() {} };
+    function crecer(Mn, k, t) { Mn.visible = k > 0.001; if (Mn.visible) Mn.pintar(k, t || 0); }
+
+    // ---------- 3 · balas prensadas apiladas ----------
+    const BX = 1.1, BY = 0.75, BZ = 0.95, nb = cifras.balas, filas = Math.ceil(Math.sqrt(nb / 7 * 1.6)), col = Math.ceil(nb / 7 / filas);
+    const balas = OB.instancias(OB.bala(), M.bala, nb, OB.PALETA.bala, 9); g.add(balas);
+    const posB = []; for (let i = 0; i < nb; i++) { const capa = Math.floor(i / (filas * col)), r2 = i % (filas * col), fx = r2 % col, fz = Math.floor(r2 / col); posB.push([(fx - (col - 1) / 2) * (BX + 0.04), yT + capa * BY, (b.max.z - b.min.z) / 2 + 5 + fz * (BZ + 0.04), (R() - 0.5) * 0.04]); }
+    const ladoBloque = Math.cbrt(cifras.vBala);
+    function apilar(k) { for (let i = 0; i < nb; i++) { const p = posB[i], kk = sm(rango(k, i / nb * 0.8, i / nb * 0.8 + 0.2)); dummy.position.set(p[0], p[1] + (1 - kk) * 9, p[2]); dummy.rotation.set(0, p[3] + (1 - kk) * 1.2, 0); dummy.scale.setScalar(kk > 0.001 ? 1 : 0.0001); dummy.updateMatrix(); balas.setMatrixAt(i, dummy.matrix); } balas.instanceMatrix.needsUpdate = true; }
+    const centroBalas = new T.Vector3(cx, yT + 3, cz + (b.max.z - b.min.z) / 2 + 5 + filas * (BZ + 0.04) / 2);
+
+    // ---------- transformación: objetos → escamas → casa ----------
+    const TIPOS = [['silla', OB.silla(true), M.pp, 720], ['botella', geoBot, M.pet, 700], ['brik', OB.brik(), M.brik, 480], ['bolsa', OB.bolsa(), M.bolsa, 480], ['caja', OB.caja(), M.pp, 280]];
+    const TF = new T.Group(); TF.visible = false; escena.add(TF);
+    const objs = TIPOS.map(([k, geo, mat, n], ti) => { const im = OB.instancias(geo, mat, n, OB.PALETA[k] || OB.PALETA.silla, 50 + ti); TF.add(im); const s = new Float32Array(n * 8); for (let i = 0; i < s.length; i++) s[i] = R(); return { k, im, n, s }; });
+    const NF = objs.reduce((a, o) => a + o.n, 0) * 3, escamas = new T.InstancedMesh(FX.geoEscama(), new T.MeshStandardMaterial({ roughness: 0.45, side: T.DoubleSide }), NF); escamas.frustumCulled = false; escamas.castShadow = true; TF.add(escamas);
+    { const c = new T.Color(); for (let i = 0; i < NF; i++) { c.set(OB.PALETA.escama[Math.floor(R() * OB.PALETA.escama.length)]); escamas.setColorAt(i, c); } }
+    // destinos: puntos sobre las caras de las piezas de la casa (pesados por área)
+    const tx = new Float32Array(NF * 3); { const ps = D.casa.piezas.filter(p => !p.oculto && ['plaex', 'pboard', 'islab', 'envolvente', 'exterior'].includes(p.fam) && p.tipo !== 'SUE'), w = ps.map(p => p.sx * p.sy + p.sy * p.sz + p.sx * p.sz), W = w.reduce((a, c) => a + c, 0);
+      for (let i = 0; i < NF; i++) { let r = R() * W, k = 0; while (r > w[k] && k < ps.length - 1) { r -= w[k]; k++; } const p = ps[k]; let lx = (R() - 0.5) * p.sx, ly = (R() - 0.5) * p.sy, lz = (R() - 0.5) * p.sz; const cara = Math.floor(R() * 3); if (cara === 0) ly = Math.sign(ly || 1) * p.sy / 2; else if (cara === 1) lx = Math.sign(lx || 1) * p.sx / 2; else lz = Math.sign(lz || 1) * p.sz / 2;
+        const r0 = p.rot || 0, c = Math.cos(r0), s = Math.sin(r0); tx[i * 3] = p.x + lx * c + lz * s - cx; tx[i * 3 + 1] = p.y + ly; tx[i * 3 + 2] = p.z - lx * s + lz * c - cz; } }
+    TF.position.set(cx, 0, cz);
+    const sf = new Float32Array(NF * 6); for (let i = 0; i < sf.length; i++) sf[i] = R();
+    // remolino: objetos que orbitan alrededor de una trituradora virtual en el centro, bajan al vórtice y salen como escamas
+    function transformar(u, t) {
+      TF.visible = true; let base = 0;
+      objs.forEach((O, ti) => { for (let i = 0; i < O.n; i++) { const o = i * 8, s = O.s, fase = s[o] * 0.25, kIn = sm(rango(u, 0.0 + fase * 0.3, 0.2 + fase * 0.3)), kOut = rango(u, 0.25 + fase, 0.42 + fase);
+          const a = s[o + 1] * 6.283 + t * (0.35 + s[o + 2] * 0.45), rr = lerp(2.2 + Math.pow(s[o + 3], 0.8) * 24, 1.5 + s[o + 3] * 2, kOut), y = lerp(1.2 + s[o + 4] * 11, 2 + s[o + 4] * 6, kIn) - kOut * 3;
+          const x0 = (s[o + 5] - 0.5) * 120, z0 = (s[o + 6] - 0.5) * 120; let x = Math.cos(a) * rr, z = Math.sin(a) * rr; x = lerp(x0, x, kIn); z = lerp(z0, z, kIn);
+          dummy.position.set(x, lerp(yT + 0.3, y, kIn), z); dummy.rotation.set(t * (1 + s[o + 7]) * kIn + s[o + 2] * 6, t * 0.7 + s[o + 3] * 6, s[o + 4] * 6 * kIn);
+          dummy.scale.setScalar(kOut < 1 ? Math.max(0.0001, 1 - sm(kOut)) : 0.0001); dummy.updateMatrix(); O.im.setMatrixAt(i, dummy.matrix); }
+        O.im.instanceMatrix.needsUpdate = true; base += O.n; });
+      // escamas: nacen en el vórtice cuando su objeto se tritura y vuelan a la superficie de la casa
+      for (let i = 0; i < NF; i++) { const o = i * 6, nace = 0.3 + sf[o] * 0.28, kv = rango(u, nace, nace + 0.16), kc = sm(rango(u, nace + 0.1, nace + 0.38 + sf[o + 1] * 0.1));
+        const a = sf[o + 2] * 6.283 + t * (1.4 + sf[o + 3]), rr = 1 + sf[o + 4] * 3 + kv * 4, h = 1 + kv * (6 + sf[o + 5] * 8);
+        const vx = Math.cos(a) * rr, vz = Math.sin(a) * rr, arc = Math.sin(kc * Math.PI) * (3 + sf[o + 1] * 4);
+        dummy.position.set(lerp(vx, tx[i * 3], kc), lerp(h, tx[i * 3 + 1], kc) + arc, lerp(vz, tx[i * 3 + 2], kc));
+        const sp = (1 - kc) * t * 3; dummy.rotation.set(sp + sf[o] * 6, sp * 0.7 + sf[o + 2] * 6, 0); dummy.scale.setScalar(kv > 0 ? 0.09 * (1 - 0.4 * kc) : 0.0001); dummy.updateMatrix(); escamas.setMatrixAt(i, dummy.matrix); }
+      escamas.instanceMatrix.needsUpdate = true;
+      return sm(rango(u, 0.62, 0.95)); // avance de la casa
+    }
+
+    function ocultar() { g.visible = false; TF.visible = false; }
+    return { g, TF, cifras, MB, MP, sillas, hundirSillas, crecer, apilar, balas, transformar, ocultar, lluviaB, lluviaP, centroBalas, rCasa, yT, cx, cz, RS, ladoBloque };
+  };
+})(window);

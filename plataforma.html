@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es" class="claro" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-constructiOn · CUEVA · plataforma CC 3.7 de arquitectura con residuo plástico, RCD y palas</title>
+<script>if (/^https?:/.test(location.protocol) && sessionStorage.getItem('dcon-acceso') !== '1') location.replace('index.html');</script>
+
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; connect-src 'none'; img-src 'self' data: blob:;">
+<link rel="icon" href="recursos/cueva.svg">
+<script>/* tema antes del primer pintado: claro por defecto, oscuro si se eligió (localStorage dcon-tema) */
+(function () { var t = 'claro'; try { t = localStorage.getItem('dcon-tema') || 'claro'; } catch (e) {} var r = document.documentElement; if (t === 'oscuro') { r.classList.remove('claro'); r.dataset.tema = 'oscuro'; } })();</script>
+<link rel="stylesheet" href="src/ui/estilo.css">
+<link rel="stylesheet" href="src/ui/marca.css">
+<link rel="stylesheet" href="src/ui/portada.css">
+</head>
+<body>
+<header class="cab">
+  <a class="marca" href="#inicio" aria-label="D-constructiOn · portada"><div><b class="dc-marca">D-constructi<img class="dc-o" src="recursos/marcas/cueva-o.svg" alt="O">n</b><small>CUEVA · Casa Circular iSLAB · CC 3.7</small></div></a>
+  <div class="trio"><span class="i">iSLAB · matriz</span><span class="p">PLAEX · muro</span><span class="b">Plastic Board · piel</span><span class="d">RCD · pala</span></div>
+  <div class="esp"></div>
+  <span class="chip-sim">◇ Todo simulado salvo lo documentado</span>
+  <button class="btn tema" id="btnTema" title="Cambiar a modo oscuro (tecla L)" aria-pressed="false"><svg class="sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><svg class="luna" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span>Claro</span></button>
+  <button class="btn" id="btnExportar">Exportar sesión</button>
+  <button class="btn" id="btnImportar">Importar</button>
+  <input type="file" id="archivo" accept=".json" hidden>
+</header>
+<nav class="tabs"></nav>
+<main></main>
+<footer class="pie" id="pieEstado"></footer>
+
+<script src="recursos/three.full.js"></script>
+<script src="src/nucleo/mat.js"></script>
+<script src="src/datos/catalogo.js"></script>
+<script src="src/datos/islab.js"></script>
+<script src="src/datos/ipath.js"></script>
+<script src="src/nucleo/fisica.js"></script>
+<script src="src/datos/plasticpeople.js"></script>
+<script src="src/datos/acero.js"></script>
+<script src="src/datos/madera.js"></script>
+<script src="src/datos/ubicacion.js"></script>
+<script src="src/datos/nanca.js"></script>
+<script src="src/datos/dcon.js"></script>
+<script src="src/nucleo/interior.js"></script>
+<script src="src/nucleo/casa.js"></script>
+<script src="src/nucleo/generador.js"></script>
+<script src="src/nucleo/traductor.js"></script>
+<script src="src/nucleo/analisis.js"></script>
+<script src="src/nucleo/montaje.js"></script>
+<script src="src/nucleo/robotica.js"></script>
+<script src="src/nucleo/gemelo.js"></script>
+<script src="src/ui/graficos.js"></script>
+<script src="src/ui/visor.js"></script>
+<script src="src/ui/visor-pro.js"></script>
+<script src="src/ui/equivalencias.js"></script>
+<script src="src/ui/app.js"></script>
+<script src="src/ui/sec-inicio.js"></script>
+<script src="src/ui/portada.js"></script>
+<script src="src/ui/sec-modelos.js"></script>
+<script src="src/ui/sec-disenar.js"></script>
+<script src="src/ui/sec-aspecto.js"></script>
+<script src="src/ui/sec-catalogo.js"></script>
+<script src="src/ui/sec-ingenieria.js"></script>
+<script src="src/ui/sec-huella.js"></script>
+<script src="src/ui/sec-montaje.js"></script>
+<script src="src/ui/sec-robotica.js"></script>
+<script src="src/ui/sec-neuronas.js"></script>
+<script src="src/ui/sec-gemelo.js"></script>
+<script src="src/ui/sec-fuentes.js"></script>
+<script>CC.app.iniciar();</script>
+</body>
+</html>

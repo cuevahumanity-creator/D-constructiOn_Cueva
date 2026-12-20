@@ -1,0 +1,21 @@
+/* Marca D-constructiOn (CC 3.7). Logotipo tipográfico en Archivo de gran peso con tracking cerrado; la «O» es una
+   lente iluminada (recursos/marcas/cueva-o.svg) con el isotipo CUEVA que se desmonta y se vuelve a montar.
+   Uso: <b class="dc-marca">D-constructi<img class="dc-o" src="recursos/marcas/cueva-o.svg" alt="O">n</b>
+   Variantes: .dc-marca.xl (portada), .dc-marca.inv (sobre fondo oscuro fijo). Sirve igual en trailer.html. */
+.dc-marca { display: inline-flex; align-items: baseline; white-space: nowrap; font: 800 1em/1 'Archivo', 'Inter', system-ui, sans-serif; letter-spacing: -.045em; color: var(--ink, #14171A); font-kerning: normal; font-feature-settings: 'ss01', 'kern'; text-rendering: geometricPrecision; }
+.dc-marca .dc-o { display: inline-block; width: .9em; height: .9em; margin: 0 .01em 0 .025em; transform: translateY(.135em); flex: none; filter: drop-shadow(0 0 .18em rgba(198, 240, 77, .45)); }
+.dc-marca.inv { color: #fff; }
+.dc-marca.xl { font-size: clamp(42px, 5.4vw, 96px); letter-spacing: -.055em; }
+.dc-marca.xl .dc-o { width: .92em; height: .92em; transform: translateY(.15em); filter: drop-shadow(0 0 .22em rgba(198, 240, 77, .55)); }
+
+/* cabecera: lockup compacto */
+.cab .marca b.dc-marca { font-size: 21px; display: inline-flex; }
+.cab .marca small { margin-top: 3px; display: block; }
+
+/* botón de tema: sol en claro, luna en oscuro */
+.btn.tema { gap: 7px; padding: 0 12px; }
+.btn.tema svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.btn.tema .luna { display: none; }
+:root[data-tema="oscuro"] .btn.tema .sol { display: none; }
+:root[data-tema="oscuro"] .btn.tema .luna { display: inline; }
+footer.pie .pie-marca { display: inline-flex; align-items: baseline; gap: 6px; } footer.pie .dc-marca { font-size: 13px; letter-spacing: -.035em; }
