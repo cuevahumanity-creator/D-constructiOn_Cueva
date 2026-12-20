@@ -22,7 +22,7 @@
     const RAD = 30, N = 8;
     // suelo de plaza oscura con anillos de luz y pistas radiales
     const plaza = new T.Mesh(new T.CircleGeometry(60, 96), K.mS(0xffffff, { roughness: 0.42, metalness: 0.35, map: OB.tex.asfalto(40) })); /* asfalto mojado: refleja el neón */ plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.01; plaza.receiveShadow = true; g.add(plaza);
-    [9, 18.5, 44].forEach((r, i) => { const a = new T.Mesh(new T.TorusGeometry(r, 0.06, 6, 160), K.brillo(i === 1 ? 0xc6f432 : 0x56dce6, 2.2)); a.rotation.x = Math.PI / 2; a.position.y = 0.04; g.add(a); });
+    const anillos = [9, 18.5, 44].map((r, i) => { const a = new T.Mesh(new T.TorusGeometry(r, 0.06, 6, 160), K.brillo(i === 1 ? 0xc6f432 : 0x56dce6, 2.2)); a.rotation.x = Math.PI / 2; a.position.y = 0.04; a.userData.c0 = a.material.color.clone(); g.add(a); return a; });
     const COL = ['#56DCE6', '#ff4fa3', '#ffb020', '#b79cf2', '#7dff8a', '#4fa3ff', '#E8894A', '#e9eef2'];
     const st = []; // estaciones
     const base = (k) => { const a = k / N * Math.PI * 2 + 0.2, G = new T.Group(); G.position.set(Math.cos(a) * RAD, 0, Math.sin(a) * RAD); G.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); g.add(G); return { a, G }; };
@@ -139,7 +139,7 @@
     KC.push([0.8, 0, 2.2 * RM, 3.4 * RM, 0, 2, 0], [0.88, 1.2 * RM, 0.75 * RM, 1.75 * RM, 0, 2.6, 0], [0.95, -0.7 * RM, 0.65 * RM, 1.75 * RM, 0, 3, 0], [1, camFin[0], camFin[1], camFin[2], 0, 3.2, 0]);
     const CHIPS = ['Gente de plástico'].concat(st.map(S => S.nombre), ['Bajo tierra']);
     function actualizar(u, t, noche) {
-      g.visible = true; luzN.intensity = 0; onda.visible = onda2.visible = vetas.visible = polvoE.visible = false; M.position.set(0, 0, 0);
+      g.visible = true; luzN.intensity = 0; onda.visible = onda2.visible = vetas.visible = polvoE.visible = false; M.position.set(0, 0, 0); plaza.visible = true; if (prado) prado.visible = false; st.forEach(S => { S.G.position.y = 0; S.G.visible = true; }); anillos.forEach(a => { a.visible = true; a.material.color.copy(a.userData.c0); });
       const est = Math.min(N - 1, Math.max(0, Math.floor((u - 0.14) / 0.08))), fase = u < 0.14 ? 0 : u < 0.79 ? 1 + est : N + 1, kG = sm(rango(u, 0.0, 0.82));
       st.forEach((S, k) => S.pintar(t, u < 0.84 ? 1 : 0, kG)); flujos.forEach((fl, k) => { fl.visible = fl.tubo.visible = u < 0.84; if (fl.visible) fl.pintar(t, {}); });
       M.pintar(sm(rango(u, 0.06, 0.86)), t); holo.visible = u > 0.74 && u < 0.9; holo.material.opacity = sm(rango(u, 0.74, 0.8)) * (1 - sm(rango(u, 0.86, 0.9))); holo.lookAt(holo.position.clone().add(new T.Vector3(0, 0, 1)));
@@ -157,9 +157,15 @@
     const onda2 = onda.clone(); onda2.material = onda.material.clone(); onda2.material.color = new T.Color(0.34, 0.86, 0.9).multiplyScalar(2.2); g.add(onda2);
     const polvoE = K.nube(220, 0xcfc6b8, 0.14, 401); g.add(polvoE);
     const vetas = new T.Mesh(M.forma.geo, new T.MeshBasicMaterial({ color: 0xffa24a, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending, wireframe: true })); vetas.scale.setScalar(1.004); g.add(vetas);
-    function explotar(v, t, noche) {
-      g.visible = true; const kM = 1 - sm(rango(v, 0.1, 0.52)), sE = Math.cbrt(Math.max(0.001, kM)), tiembla = sm(rango(v, 0.0, 0.08)) * (1 - sm(rango(v, 0.14, 0.2)));
-      st.forEach(S => S.pintar(t, 0, 1)); flujos.forEach(fl => { fl.visible = fl.tubo.visible = false; }); holo.visible = false; faros.forEach(l => l.intensity = 70 * noche);
+    // CC 4.1 · enlace con el capítulo 2: tras el estallido la plaza se hunde bajo un prado que crece desde el centro (mismo material
+    // que el suelo del capítulo 2), los edificios y rótulos bajan bajo tierra y la luz se queda en el amanecer
+    let prado = null;
+    function explotar(v, t, noche, matPrado) {
+      if (!prado && matPrado) { prado = new T.Mesh(new T.CircleGeometry(1, 128), matPrado); prado.rotation.x = -Math.PI / 2; prado.position.y = 0.035; prado.receiveShadow = true; g.add(prado); }
+      const kH = sm(rango(v, 0.42, 0.88)), kP = sm(rango(v, 0.4, 0.96)); if (prado) { prado.visible = kP > 0.001; prado.scale.setScalar(2 + kP * 150); }
+      st.forEach(S => { S.G.position.y = -kH * 18; S.G.visible = kH < 0.999; }); anillos.forEach(a => { a.visible = v < 0.58; a.material.color.copy(a.userData.c0).multiplyScalar(1 - sm(rango(v, 0.3, 0.6))); });
+      g.visible = true; plaza.visible = kP < 0.999; const kM = 1 - sm(rango(v, 0.1, 0.52)), sE = Math.cbrt(Math.max(0.001, kM)), tiembla = sm(rango(v, 0.0, 0.08)) * (1 - sm(rango(v, 0.14, 0.2)));
+      st.forEach(S => S.pintar(t, 0, 1)); flujos.forEach(fl => { fl.visible = fl.tubo.visible = false; }); holo.visible = false; faros.forEach(l => l.intensity = 70 * noche * (1 - kH));
       M.pintar(kM, t); M.position.set(Math.sin(t * 47) * 0.07 * tiembla, 0, Math.cos(t * 53) * 0.07 * tiembla); vetas.position.copy(M.position); vetas.scale.setScalar(1.004 * sE); vetas.visible = kM > 0.01;
       vetas.material.opacity = 0.7 * sm(rango(v, 0.02, 0.1)) * (1 - sm(rango(v, 0.13, 0.22))) * (0.6 + 0.4 * Math.sin(t * 31));
       pintarGente(1, t); pintarNaturaleza(1 - sm(rango(v, 0.05, 0.22)), sE);

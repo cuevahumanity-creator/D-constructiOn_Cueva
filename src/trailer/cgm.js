@@ -6,7 +6,7 @@
    magnético (overband) → separador óptico NIR con soplado → cabina de triaje manual → búnkeres por fracción → prensa
    embaladora (balas por polímero) → línea de granza (triturado, lavado, extrusión, filtro, corte en cabeza) → planta de RCD en
    dos etapas en circuito cerrado y planta de hormigón al lado (CC 4.0) → hub integral: PLASTICPeople, PLAEX e i-Slab · iPath
-   pegados al gestor y unidos por galerías cubiertas.
+   pegados al gestor y servidos por vehículos (CC 4.1: camión, plataforma autónoma, volquete y hormigonera; sin cintas entre naves).
    Porcentajes, masas y tiempos ilustrativos ◇; códigos LER y operaciones R según la normativa citada (dato documentado). */
 (function (root) {
   'use strict';
@@ -53,9 +53,12 @@
   // ---------- palas de aerogenerador en el gestor: corte en húmedo con hilo diamantado, insertos al imán, tramo sano como
   // perfil (ensayo de lote ◇), resto a trituración de dos ejes → molino → ciclón → fibra de vidrio y finos de resina en big-bag ----------
   function palas(g, Mt) {
-    const OM = OB.materiales(), BLX = 100, BLZ = 5, L = 26, nR = 40, Lp = new T.Group(); g.add(Lp); const dummy = new T.Object3D();
-    caja(50, 0.2, 34, K.mS(0xa9a6a0, { roughness: 0.92, metalness: 0, map: OB.tex.hormigon(12) }), BLX + 6, -0.1, 4, Lp);
-    { const p = K.panelLED(10, 1.1, 1024); p.escribir(['PALAS DE AEROGENERADOR', 'Corte en húmedo · perfil · fibra'], '#B79CF2'); p.position.set(BLX + 8, 9.4, BLZ + 5.9); Lp.add(p); }
+    // CC 4.1: en nave cerrada propia, pegada a PLASTICPeople (al oeste del hub), con portón seccional y lucernarios
+    const OM = OB.materiales(), BLX = -86, BLZ = -70, L = 26, nR = 40, Lp = new T.Group(); g.add(Lp); const dummy = new T.Object3D();
+    caja(72, 0.2, 38, K.mS(0xa9a6a0, { roughness: 0.92, metalness: 0, map: OB.tex.hormigon(12) }), BLX + 4.5, -0.1, BLZ, Lp);
+    const naveP = K.nave(66, 32, 12.5, Lp, {}); naveP.position.set(BLX + 4.5, 0, BLZ); { const Mt2 = K.mats(); caja(66, 12.5, 0.2, Mt2.chapa, 0, 6.25, 16, naveP); [[-12, 8], [14, 8]].forEach(([x, w]) => { caja(w, 6.5, 0.12, K.mS(0xd9dde0, { roughness: 0.5, metalness: 0.4 }), x, 3.25, 16.12, naveP); for (let y = 0.6; y < 6.4; y += 0.55) caja(w, 0.03, 0.03, Mt2.gris, x, y, 16.2, naveP).castShadow = false; }); }
+    naveP.userData.cubierta.forEach(te => { te.material = te.material.clone(); te.material.transparent = false; }); for (let x = -26; x <= 26; x += 13) caja(3.4, 0.05, 15, K.mS(0xe8f4f8, { roughness: 0.2, transparent: true, opacity: 0.55 }), x, 12.5 + 32 * 0.06 + 0.42, -8, naveP).castShadow = false;
+    { const p = K.panelLED(12, 1.3, 1024); p.escribir(['PALAS DE AEROGENERADOR', 'nave cerrada · corte en húmedo · perfil · fibra'], '#B79CF2'); p.position.set(BLX + 4.5, 10.6, BLZ + 16.3); Lp.add(p); }
     const seccion = (s, esc = 1) => { const b = cl(1 - s / 0.14), c = s < 0.2 ? lerp(1.7, 2.5, s / 0.2) : lerp(2.5, 0.35, Math.pow((s - 0.2) / 0.8, 0.9)), tr = s < 0.2 ? lerp(0.95, 0.34, s / 0.2) : lerp(0.34, 0.13, (s - 0.2) / 0.8), tw = (1 - s) * 0.32, R0 = 0.82, out = [];
       for (let k = 0; k < nR; k++) { const th = k / nR * Math.PI * 2, xa = (1 + Math.cos(th)) / 2, sg = th < Math.PI ? 1 : -1, yt = 5 * tr * (0.2969 * Math.sqrt(xa) - 0.126 * xa - 0.3516 * xa * xa + 0.2843 * xa ** 3 - 0.1036 * xa ** 4);
         const ay = (xa - 0.32) * c, az = sg * yt * c, y = lerp(ay, Math.cos(th) * R0, b), z = lerp(az, Math.sin(th) * R0, b); out.push([(y * Math.cos(tw) - z * Math.sin(tw)) * esc, (y * Math.sin(tw) + z * Math.cos(tw)) * esc]); } return out; };
@@ -80,18 +83,20 @@
     const hilo = caja(0.03, 0.03, 4.0, K.brillo(0xc8d6e0, 1.6), 0, 0, 0, sierra); hilo.castShadow = false;
     const agua = K.nube(160, 0xdbe8ee, 0.18, 121); Lp.add(agua);
     // puente grúa sobre la marquesina y la trituradora
-    const pg = K.puenteGrua(Lp, BLX - 16, BLX + 32, 11, 7.6); pg.position.z = BLZ;
+    const pg = K.puenteGrua(Lp, BLX - 16, BLX + 32, 11, 9.6); pg.position.z = BLZ; // más alto: el tramo pasa por encima de la boca nueva
     // trituradora de dos ejes, molino de martillos, ciclón y big-bags
-    const trit = new T.Group(); trit.position.set(BLX + 24, 0, BLZ); Lp.add(trit); caja(4.2, 2.4, 3.2, K.mS(0x1f3a6b, { roughness: 0.4, metalness: 0.3 }), 0, 1.2, 0, trit);
-    const tolvaT = K.tolva([1.9, 1.4], [3.0, 2.4], 1.8, K.mS(0xf2b705, { side: T.DoubleSide, roughness: 0.5, metalness: 0.25 })); tolvaT.position.y = 2.4; trit.add(tolvaT); K.motor(trit, -2.6, 1.2, 0.8, Math.PI, 1.3); K.motor(trit, -2.6, 1.2, -0.8, Math.PI, 1.3);
-    const ejes = [-0.5, 0.5].map((x, k) => { const r = new T.Group(); r.position.set(x, 2.5, 0); trit.add(r); const c2 = cil(0.42, 0.42, 2.6, Mt.acero, 0, 0, 0, r, 16); c2.rotation.x = Math.PI / 2;
-      for (let q = 0; q < 9; q++) for (let w = 0; w < 5; w++) { const a = w / 5 * Math.PI * 2 + q * 0.5 + k * 0.3, d = caja(0.14, 0.2, 0.12, Mt.oscuro, Math.cos(a) * 0.5, Math.sin(a) * 0.5, -1.1 + q * 0.27, r); d.rotation.z = a; d.castShadow = false; } return r; });
-    const cF = K.cinta([BLX + 26.2, 0.6, BLZ], [BLX + 30, 2.6, BLZ], 0.8, Lp); const molino = caja(1.8, 2.0, 1.6, K.mS(0x2e6b4a, { roughness: 0.45 }), BLX + 31.2, 1.6, BLZ, Lp); K.motor(Lp, BLX + 31.2, 0.6, BLZ + 1.3, Math.PI / 2, 1.1);
+    // trituradora de dos ejes para palas: boca de 8,4 × 4,4 m (el tramo más largo mide 6,2 m) y ejes de 7 m con discos de corte
+    const trit = new T.Group(); trit.position.set(BLX + 24, 0, BLZ); Lp.add(trit); caja(8.6, 2.8, 5.0, K.mS(0x1f3a6b, { roughness: 0.4, metalness: 0.3 }), 0, 1.4, 0, trit); [-1, 1].forEach(s2 => caja(9.0, 0.5, 0.5, Mt.oscuro, 0, 2.9, s2 * 2.3, trit));
+    const tolvaT = K.tolva([3.6, 1.6], [4.2, 2.2], 2.2, K.mS(0xf2b705, { side: T.DoubleSide, roughness: 0.5, metalness: 0.25 })); tolvaT.position.y = 2.8; trit.add(tolvaT); K.motor(trit, -4.8, 1.3, 1.0, Math.PI, 1.6); K.motor(trit, -4.8, 1.3, -1.0, Math.PI, 1.6);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => caja(0.3, 5.0, 0.3, Mt.amarillo, a * 4.4, 2.5, b * 2.4, trit)); caja(9.2, 0.18, 0.18, Mt.amarillo, 0, 5.0, 2.4, trit); caja(9.2, 0.18, 0.18, Mt.amarillo, 0, 5.0, -2.4, trit);
+    const ejes = [-0.6, 0.6].map((x, k) => { const r = new T.Group(); r.position.set(0, 2.8, x); trit.add(r); const c2 = cil(0.5, 0.5, 7.0, Mt.acero, 0, 0, 0, r, 16); c2.rotation.z = Math.PI / 2;
+      for (let q = 0; q < 22; q++) for (let w = 0; w < 5; w++) { const a = w / 5 * Math.PI * 2 + q * 0.5 + k * 0.3, d = caja(0.14, 0.24, 0.14, Mt.oscuro, -3.3 + q * 0.31, Math.cos(a) * 0.6, Math.sin(a) * 0.6, r); d.rotation.x = a; d.castShadow = false; } return r; });
+    const cF = K.cinta([BLX + 28.6, 0.6, BLZ], [BLX + 30.4, 2.6, BLZ], 0.8, Lp); const molino = caja(1.8, 2.0, 1.6, K.mS(0x2e6b4a, { roughness: 0.45 }), BLX + 31.4, 1.6, BLZ, Lp); K.motor(Lp, BLX + 31.4, 0.6, BLZ + 1.3, Math.PI / 2, 1.1);
     const cic = new T.Group(); cic.position.set(BLX + 33.6, 0, BLZ - 1.2); Lp.add(cic); cil(0.8, 0.8, 2.0, Mt.inox, 0, 5.2, 0, cic, 20); cil(0.8, 0.15, 2.0, Mt.inox, 0, 3.2, 0, cic, 20); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => caja(0.1, 4.2, 0.1, Mt.gris, a * 0.75, 2.1, b * 0.75, cic));
     const tuboC = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(BLX + 31.2, 2.6, BLZ), new T.Vector3(BLX + 31.8, 6.0, BLZ), new T.Vector3(BLX + 33.6, 6.0, BLZ - 1.2)]), 16, 0.16, 8), Mt.inox); Lp.add(tuboC);
     const bbs = [['Fibra GFRP', '#e9e6dc', 0], ['Finos de resina', '#b9b3a6', 1]].map(([n, c, k]) => { const b = new T.Group(); b.position.set(BLX + 33.6 + k * 1.9 - 0.9, 0, BLZ + 1.6); Lp.add(b); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, z]) => caja(0.08, 2.6, 0.08, Mt.amarillo, a * 0.7, 1.3, z * 0.7, b)); const s2 = new T.Mesh(OB.bigbag(), K.mS(c, { roughness: 0.9 })); s2.castShadow = true; b.add(s2); const p = K.panelLED(1.6, 0.45, 256); p.escribir([n, k ? 'a valorización ◇' : 'a PLAEX · i-Slab ◇'], '#B79CF2'); p.position.set(0, 3.0, 0.8); b.add(p); b.saco = s2; return b; });
     const fibra = FX.emisor({ n: 600, geo: new T.BoxGeometry(1, 0.06, 0.14), colores: ['#ece9e1', '#dcd7cc', '#cfc8b8', '#bfb6a0'], semilla: 123 }); Lp.add(fibra);
-    const flF = FX.flujo({ n: 500, puntos: [[BLX + 26.2, 0.7, BLZ], [BLX + 30, 2.7, BLZ]], vel: 1.2, ancho: 0.5, alto: 0.05, escala: 0.06, geo: new T.BoxGeometry(1, 0.1, 0.25), colores: ['#ece9e1', '#dcd7cc', '#cfc8b8'] }); Lp.add(flF);
+    const flF = FX.flujo({ n: 500, puntos: [[BLX + 28.6, 0.7, BLZ], [BLX + 30.4, 2.7, BLZ]], vel: 1.2, ancho: 0.5, alto: 0.05, escala: 0.06, geo: new T.BoxGeometry(1, 0.1, 0.25), colores: ['#ece9e1', '#dcd7cc', '#cfc8b8'] }); Lp.add(flF);
     const polvoT = K.nube(120, 0xe6e1d4, 0.12, 124); Lp.add(polvoT);
     // estantería de perfiles de pala recuperados y carretilla que lleva el tramo sano
     const rack = new T.Group(); rack.position.set(BLX - 24, 0, BLZ + 1); Lp.add(rack); [-2, 0, 2].forEach(x => { caja(0.2, 3.2, 0.2, Mt.azul, x, 1.6, -1.3, rack); caja(0.2, 3.2, 0.2, Mt.azul, x, 1.6, 1.3, rack); [0.9, 2.1].forEach(y => caja(0.12, 0.12, 2.8, Mt.naranja, x, y, 0, rack)); });
@@ -99,7 +104,7 @@
     { const p = K.panelLED(3.4, 0.6, 384); p.escribir(['Perfiles de pala', 'tramos sanos · ensayo de lote ◇'], '#B79CF2'); p.position.set(0, 3.7, 1.4); rack.add(p); }
     const carr = K.carretilla(0xf2b705); carr.scale.setScalar(1.15); Lp.add(carr);
     const opW = K.operario(0xc6f432); Lp.add(opW); const opL = K.operario(0xf59e0b); Lp.add(opL); const lector = K.lectorMano(); opL.add(lector); lector.position.set(0.3, 1.2, -0.2);
-    const KP = [[0, 70, 24, 52, 70, 2, 10], [0.12, BLX - 7, 10.5, BLZ + 17, BLX - 3, 1.4, BLZ], [0.3, BLX + 5, 9.5, BLZ + 14, BLX - 1, 1.2, BLZ], [0.46, BLX - 13, 9.5, BLZ + 15, BLX - 18, 1.4, BLZ + 1], [0.64, BLX + 11, 11.5, BLZ + 18, BLX + 20, 2.6, BLZ], [0.82, BLX + 23, 9.5, BLZ + 15, BLX + 30, 2.4, BLZ], [1, 60, 24, 58, 60, 1, 14]]; // cámaras en mitad de vano, entre pórticos
+    const KP = [[0, BLX - 16, 7.2, BLZ + 11.5, BLX - 5, 1.4, BLZ], [0.36, BLX - 5, 7.4, BLZ + 11.5, BLX + 2, 1.4, BLZ], [0.66, BLX + 10, 8.6, BLZ + 12, BLX + 22, 2.4, BLZ], [1, BLX + 18, 9, BLZ + 12.5, BLX + 29, 2.4, BLZ]]; /* travelling lateral dentro de la nave, siempre en el mismo sentido */
     function pintar(tp, t) { // tp: segundos de la fase de palas (0..10,4)
       const xs = segs.map(sg => sg.userData.x1), nC = 5, kc = cl(tp / 3.6), ci = Math.min(nC - 1, Math.floor(kc * nC)), kl = kc * nC - ci, baja = tp < 3.6 ? Math.sin(cl(kl) * Math.PI) : 0;
       sierra.position.set(BLX + (tp < 3.6 ? xs[ci] : xs[4] + 2.5 * sm(cl((tp - 3.6) / 1))), 0, BLZ); const yH = lerp(3.2, 0.5, baja); poleas.forEach(p => p.position.y = yH); hilo.position.y = yH; hilo.visible = tp < 3.6; poleas.forEach(p => p.rotation.z = t * 20);
@@ -109,7 +114,7 @@
       const ki = sm(cl((tp - 4.0) / 1.2)); for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, x0 = BLX - L / 2 - 0.2 - 1.75 * sep, y0 = 1.55 + Math.cos(a) * 0.7, z0 = BLZ + Math.sin(a) * 0.7, x1 = BLX - L / 2 - 2.6 + (i % 4 - 1.5) * 0.3, y1 = 1.05 + Math.floor(i / 14) * 0.08, z1 = BLZ + 2.6 + (Math.floor(i / 4) % 4 - 1.5) * 0.25;
         dummy.position.set(lerp(x0, x1, ki), lerp(y0, y1, ki) + Math.sin(ki * Math.PI) * 1.2, lerp(z0, z1, ki)); dummy.rotation.set(0, 0, Math.PI / 2 * (1 - ki)); dummy.scale.setScalar(1); dummy.updateMatrix(); esp.setMatrixAt(i, dummy.matrix); } esp.instanceMatrix.needsUpdate = true;
       // tramo 4 al puente grúa → tolva de la trituradora
-      const S4 = segs[4], s4x = BLX + (4 - 2.5) * 0.7 * sep + S4.userData.cx, kg = cl((tp - 4.6) / 2.6), yE = 7.6 - 2.2;
+      const S4 = segs[4], s4x = BLX + (4 - 2.5) * 0.7 * sep + S4.userData.cx, kg = cl((tp - 4.6) / 2.6), yE = 9.6 - 1.8;
       let hx = s4x, hy = 3.6, sx4 = s4x, sy4 = 1.55, vis4 = true; const dest = BLX + 24;
       if (kg <= 0) { hx = s4x; hy = lerp(yE, 3.2, sm(cl((tp - 3.9) / 0.7))); }
       else if (kg < 0.25) { hy = lerp(3.2, yE, sm(kg / 0.25)); sy4 = hy - 1.65; }
@@ -117,8 +122,8 @@
       else { const k2 = sm((kg - 0.7) / 0.3); hx = dest; hy = lerp(yE, 3.6, k2); sx4 = hx; sy4 = hy - 1.65 - k2 * 0.8; vis4 = k2 < 0.98; }
       if (tp > 7.2) { hx = dest; hy = lerp(3.6, yE, sm(cl((tp - 7.2) / 1))); vis4 = false; }
       pg.mover(hx, 0, hy); S4.position.set(sx4 - S4.userData.cx, sy4, BLZ); S4.visible = vis4; S4.rotation.z = kg > 0.7 && kg < 1 ? (kg - 0.7) * 0.3 : 0;
-      ejes.forEach((r, k) => r.rotation.z = (k ? 1 : -1) * t * 2.2); // contrarrotantes: arrastran hacia el centro
-      const kt = cl((tp - 7.0) / 3.4); fibra.pintar(tp, { origen: [BLX + 24, 1.1, BLZ], caja: [1.4, 0.1, 1.6], vel: [1.0, -0.6, 0], disp: [0.4, 0.2, 0.4], g: -9.81, vidaA: 0.35, vidaB: 0.5, t0: 7.0, densidad: kt > 0 && kt < 1 ? 1 : 0, tope: 0.62, escala: 0.06, giro: 6 });
+      ejes.forEach((r, k) => r.rotation.x = (k ? 1 : -1) * t * 2.2); /* contrarrotantes: arrastran hacia el centro */
+      const kt = cl((tp - 7.0) / 3.4); fibra.pintar(tp, { origen: [BLX + 26.4, 1.1, BLZ], caja: [1.4, 0.1, 1.6], vel: [1.0, -0.6, 0], disp: [0.4, 0.2, 0.4], g: -9.81, vidaA: 0.35, vidaB: 0.5, t0: 7.0, densidad: kt > 0 && kt < 1 ? 1 : 0, tope: 0.62, escala: 0.06, giro: 6 });
       flF.pintar(tp, { t0: 7.2 }); cF.mover(t, 1.2); polvoT.pintar(tp, { origen: [BLX + 24, 2.8, BLZ], caja: [2, 0.4, 2], vel: [0, 0.5, 0], disp: [0.3, 0.3, 0.3], g: 0.05, vidaA: 2, vidaB: 3, t0: 7.0, escala: 0.6, crece: 0.8, giro: 0.3, densidad: kt > 0 ? 1 : 0 });
       bbs.forEach((b, k) => { b.saco.scale.set(1, 0.3 + 0.7 * sm(cl((tp - 8 - k * 0.4) / 2.2)), 1); });
       // tramo 2: la carretilla lo saca de lado y lo lleva a la estantería de perfiles
@@ -207,11 +212,7 @@
     cartel('Fibra de neumático', 'acero reciclado · dosificador', '#56DCE6', TX0 - 3.2, 8.4, TZ0 - 2.4, 2.8);
     const flPes = FX.flujo({ n: 260, puntos: [[52.6, 1.32, BZ0], [65.4, 1.32, BZ0]], vel: 1.4, ancho: 0.5, alto: 0.05, escala: 0.06, geo: ico, colores: PR.concat(['#d9c49a']) }); g.add(flPes);
     const fl5 = FX.flujo({ n: 300, puntos: [[65.8, 1.34, BZ0], [TX0 - 1.9, 7.02, TZ0 - 0.9]], vel: 1.5, ancho: 0.5, alto: 0.05, escala: 0.06, geo: ico, colores: PR.concat(['#d9c49a']) }); g.add(fl5);
-    const hormigon = FX.emisor({ n: 260, geo: new T.SphereGeometry(0.5, 6, 4), colores: ['#8f8b84', '#9a958d', '#85817a'], semilla: 86 }); g.add(hormigon);
-    // cuba: carga bajo la torre, sale al vial y cruza a la prefabricadora i-Slab · iPath (calle propia, x = 71)
-    const cuba = K.camion({ color: 0xe8ecef, largo: 8 }); g.add(cuba); const tambor = new T.Group(); tambor.position.set(-1.4, 2.5, 0); cuba.add(tambor); const tb = cil(1.0, 1.15, 4.2, K.mS(0xf2b705, { roughness: 0.45 }), 0, 0, 0, tambor, 18); tb.rotation.z = Math.PI / 2 - 0.18;
-    for (let i = 0; i < 3; i++) { const h = new T.Mesh(new T.TorusGeometry(1.05, 0.04, 4, 20), Mt.oscuro); h.rotation.y = Math.PI / 2; h.position.x = -1.4 + i * 1.4; tambor.add(h); }
-    const RUTA = [[TX0, TZ0], [TX0, 16], [TX0, 30], [TX0, 39]], largoR = 39 - TZ0;
+    // (CC 4.1) la hormigonera que lleva el hormigón a i-Slab · iPath va con la logística del hub
     // pala cargadora: de los acopios a las tolvas (lado norte de las tolvas)
     const cargadora = (() => { const c = new T.Group(); g.add(c); const am = K.mS(0xf2b705, { roughness: 0.42, metalness: 0.25 });
       caja(2.6, 1.2, 2.0, am, -1.4, 1.5, 0, c); caja(0.5, 1.0, 2.1, Mt.oscuro, -2.8, 1.4, 0, c); caja(1.6, 0.25, 2.2, am, -1.3, 2.2, 0, c);
@@ -237,47 +238,72 @@
       // pala cargadora: acopio 12/20 ↔ tolvas (ida, carga, vuelta, vierte)
       { const cc = (t % 12) / 12, ida = cc < 0.5, k = ida ? sm(cc / 0.5) : sm((cc - 0.5) / 0.5), xA = 70, xB = 57.5 + Math.floor(t / 12) % 3 * 3.2, x = ida ? lerp(xA, xB, k) : lerp(xB, xA, k);
         cargadora.position.set(x, 0, BZ0 - 3.6); cargadora.rotation.y = ida ? Math.PI : 0; cargadora.levantar(ida ? cl((k - 0.55) / 0.45) : 0.1); cargadora.carga.visible = ida; }
-      // cuba: carga (0–4 s), va a la prefabricadora (4–8 s), descarga (8–10 s), vuelve (10–14 s)
-      { const cc = t % 14, s2 = cc < 4 ? 0 : cc < 8 ? sm((cc - 4) / 4) : cc < 10 ? 1 : 1 - sm((cc - 10) / 4), z = TZ0 + s2 * largoR; cuba.position.set(TX0, 0, z); cuba.rotation.y = cc >= 10 ? Math.PI / 2 : -Math.PI / 2; cuba.rodar(z); tambor.rotation.x = t * (cc < 4 ? 3 : 1); cuba.visible = TC > 30;
-        hormigon.pintar(t, { origen: [TX0, 4.4, TZ0], caja: [0.3, 0.1, 0.3], vel: [0, -1, 0], disp: [0.1, 0.1, 0.1], g: -9.81, vidaA: 0.3, vidaB: 0.4, tope: 2.2, escala: 0.14, giro: 2, densidad: cc < 4 && TC > 30 ? 1 : 0 }); }
     }
-    const KR = [[0, 14, 4.2, 13, 14, 1.6, 3], [0.06, 44, 8, 20, 52, 3, -6], [0.15, 54, 15, 4, 56, 2.5, -24], [0.28, 63, 12, -31, 57, 2.8, -25], [0.42, 48.5, 12, -5, 59, 3.6, -18], [0.55, 58, 15, 6, 67, 4.5, -11], [0.67, 90, 16, -22, 70, 3, -10], [0.8, 56, 10, 24, 66, 3.5, 4], [0.9, 82, 9, 21, 71, 5.5, 6], [1, 72, 24, 52, 72, 2, 10]]; // siempre fuera de la nave (sale por el frente abierto) y lejos de las galerías
+    // CC 4.1 · tres planos tranquilos (travelling lento, sin rebotes) con corte y fundido corto entre ellos: primaria y triaje,
+    // criba y acopios, planta de hormigón
+    const SH = [[[0, 47.5, 15, 2, 56, 2.5, -23], [1, 46.5, 12.5, -7, 57, 3, -19]], [[0, 86, 12, -20, 68, 4, -14], [1, 84, 10.5, -8, 68, 4.5, -10]], [[0, 54, 9, 26, 64, 4, 4], [1, 62, 8.5, 24, 70, 5, 6]]];
     const pts = (i) => i === 8 ? [{ p: P(JX, 4.8, FZ0), t: 'Machacadora de mandíbulas', d: 'primaria · precribador delante' }, { p: P(JX, 5.2, OVZ), t: 'Overband', d: 'ferralla al contenedor' }, { p: P(JX, yCab + 2.6, CBZ), t: 'Triaje manual', d: 'madera · plástico · yeso' }, { p: P(JX, 4.6, IZ), t: 'Molino de impactos', d: 'secundario · cubicidad' }, { p: P(SX, 7.2, SZ), t: 'Criba de 3 pisos', d: 'rechazo grueso de vuelta al molino' }]
       : i === 9 ? [{ p: P(57, 4.4, BZ0), t: 'Tolvas de árido', d: '0/6 · 6/12 · 12/20 RCD + arena' }, { p: P(TX0, 9.8, TZ0), t: 'Amasadora de doble eje', d: 'cemento, agua, aditivo, fibra' }, { p: P(76, 15.6, 5.4), t: 'Silos de cemento', d: 'sinfín a la amasadora' }, { p: P(TX0, 3.2, 30), t: 'Cuba a i-Slab · iPath', d: 'al otro lado del vial' }] : [];
-    return { pintar, KR, pts, bim };
+    return { pintar, SH, pts, bim };
   }
 
-  // ---------- hub integral (CC 4.0): las fábricas pegadas al gestor y unidas por galerías cubiertas ----------
-  // PLASTICPeople y PLAEX al norte de la nave, i-Slab · iPath al sur del vial junto a la planta de hormigón. Galerías: granza y escama a
-  // PLASTICPeople; plástico mixto y árido RCD a PLAEX. El tablero PLASTICPeople va a i-Slab · iPath como base y molde perdido en lanzadera.
-  // (Las fábricas son maquetas horneadas de sus capítulos; aquí se colocan a escala real.)
+  // ---------- hub integral (CC 4.1): las fábricas pegadas al gestor; la materia prima va en vehículos, no en cintas ----------
+  // Camión de big-bags con retorno cargado: granza y escama del gestor a PLASTICPeople y, de vuelta, tablero PLASTICPeople a i-Slab ·
+  // iPath (base y molde perdido). Plataforma autónoma con fardos de plástico mixto por el portón trasero a PLAEX. Volquete con árido
+  // RCD 0/6 a PLAEX. Hormigonera de la planta de hormigón a i-Slab · iPath. Cada vehículo tiene su carril: no se cruzan.
   function hub(g, Mt) {
-    const SITIO = { tablero: { x: -10, z: -66 }, plaex: { x: 92, z: -76 }, islab: { x: 106, z: 62 } }; // centros de cada módulo (su origen local)
-    // galería cubierta sobre caballetes cada ≈ 9 m; sin caballete en el paso de la lanzadera (x 45–51)
-    const galeria = (a, b, cols, n = 380) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = new T.Vector3().subVectors(B, A), L = d.length(), yaw = Math.atan2(-d.z, d.x);
-      const c = K.cinta(a, b, 1.0, g, { color: Mt.gris, patas: false }); const nC = Math.max(2, Math.round(L / 9));
-      for (let i = 0; i <= nC; i++) { const f = 0.02 + 0.96 * i / nC, P2 = A.clone().lerp(B, f); if (P2.x > 44.5 && P2.x < 51.5) continue; const cb = new T.Group(); cb.position.set(P2.x, 0, P2.z); cb.rotation.y = yaw; g.add(cb);
-        [-1, 1].forEach(s2 => caja(0.22, P2.y - 0.1, 0.22, Mt.gris, 0, (P2.y - 0.1) / 2, s2 * 0.85, cb)); caja(0.24, 0.2, 2.0, Mt.gris, 0, P2.y - 0.2, 0, cb); caja(0.1, P2.y * 0.9, 0.1, Mt.gris, 0, P2.y * 0.45, 0, cb).rotation.x = 0.36; }
-      const tapa = new T.Group(); tapa.position.copy(A).lerp(B, 0.5); tapa.rotation.set(0, yaw, Math.atan2(d.y, Math.hypot(d.x, d.z)), 'YZX'); g.add(tapa);
-      caja(L, 0.06, 1.9, Mt.chapa, 0, 1.25, 0, tapa).castShadow = true; [-1, 1].forEach(s2 => { caja(L, 0.12, 0.12, Mt.gris, 0, 1.2, s2 * 0.95, tapa); caja(L, 0.12, 0.12, Mt.gris, 0, -0.15, s2 * 0.95, tapa); for (let x = -L / 2 + 1; x < L / 2; x += 2.4) caja(0.08, 1.35, 0.08, Mt.gris, x, 0.55, s2 * 0.95, tapa); });
-      const fl = FX.flujo({ n, puntos: [[A.x, A.y + 0.14, A.z], [B.x, B.y + 0.14, B.z]], vel: 2.2, ancho: 0.7, alto: 0.08, escala: 0.12, geo: new T.IcosahedronGeometry(0.5, 0), colores: cols });
-      const ob = fl.material.onBeforeCompile; fl.material.onBeforeCompile = (sh) => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vCol * 0.6;'); }; g.add(fl); return { c, fl }; };
-    const G = [galeria([22, 7.4, -18.4], [16, 7.4, -57], ['#56DCE6', '#e9eef2', '#2f5f9e', '#bff3f7']), galeria([40, 7.4, -18.4], [88, 7.4, -71], ['#7a7f86', '#56DCE6', '#E8894A', '#e9eef2'], 700),
-      galeria([78, 7.2, -31], [100, 7.2, -70], OB.PALETA.rcd, 380)];
-    const cartel = (txt, sub, col, x, y, z, w = 4.6) => { const p = K.panelLED(w, w * 0.22, 512); p.escribir([txt, sub], col); p.position.set(x, y, z); g.add(p); return p; };
-    cartel('GALERÍA · GRANZA Y ESCAMA', '→ PLASTICPeople', '#56DCE6', 19.5, 10.2, -36); cartel('GALERÍA · MIXTO Y BALAS', '→ PLAEX', '#c6f432', 58, 10.2, -38); cartel('GALERÍA · ÁRIDO RCD', '→ PLAEX-crete', '#E8894A', 86, 10, -46);
-    // lanzadera de tableros PLASTICPeople (base y molde perdido) hacia i-Slab · iPath por su calle (x = 48 → z = 30 → x = 58)
-    const lan = K.camion({ color: 0x2f6f9e, largo: 9 }); g.add(lan); caja(6.2, 0.15, 2.4, Mt.oscuro, -1.2, 1.3, 0, lan); const pila = new T.Group(); lan.add(pila);
-    { const c = new T.Color(); for (let i = 0; i < 14; i++) { const m = new T.Mesh(new T.BoxGeometry(2.44, 0.02, 1.22), K.mS(0xffffff, { roughness: 0.6 })); m.material.color.copy(c.set(CC.pp.TABLEROS[i % CC.pp.TABLEROS.length].hex)); m.position.set(-2.4 + (i % 2) * 2.5, 1.4 + Math.floor(i / 2) * 0.025, 0); pila.add(m); } }
-    const et = K.etiqueta('Tablero PLASTICPeople → i-Slab · iPath', '#c6f432'); et.position.set(0, 4.6, 0); lan.add(et);
-    const RL = [[30, -58], [48, -40], [48, 30], [58, 30], [58, 39]], segL = RL.slice(1).map((p, i) => Math.hypot(p[0] - RL[i][0], p[1] - RL[i][1])), totL = segL.reduce((a, b) => a + b, 0);
-    const enRuta = (s) => { let k = 0; while (k < segL.length - 1 && s > segL[k]) { s -= segL[k]; k++; } const a = RL[k], b = RL[k + 1], f = cl(s / segL[k]); return { x: lerp(a[0], b[0], f), z: lerp(a[1], b[1], f), yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) }; };
-    function pintar(TC, t) { G.forEach(q => { q.c.mover(t, 2.2); q.fl.pintar(t, {}); });
-      const cc = t % 18, s = cc < 8 ? sm(cc / 8) * totL : cc < 9 ? totL : (1 - sm((cc - 9) / 8)) * totL, e = enRuta(Math.min(totL - 0.001, s)); lan.position.set(e.x, 0, e.z); lan.rotation.y = e.yaw + (cc >= 9 ? Math.PI : 0); lan.rodar(s); lan.visible = TC > 31; pila.visible = cc < 8.6 || cc > 17.5; }
-    const KH = [[0, 72, 24, 52, 72, 2, 10], [0.25, 150, 60, 120, 60, 0, 0], [0.6, 120, 140, 200, 40, 0, -10], [1, 30, 175, 225, 32, 0, -14]];
+    const SITIO = { tablero: { x: -10, z: -66 }, plaex: { x: 92, z: -76 }, islab: { x: 106, z: 62 } }; /* centros de cada módulo (su origen local) */
+    const asf = K.mS(0xffffff, { roughness: 0.95, map: OB.tex.asfalto(24) }), raya = K.brillo(0xf2f2f2, 0.8);
+    const curva = (pts) => new T.CatmullRomCurve3(pts.map(([x, z]) => new T.Vector3(x, 0, z)), false, 'catmullrom', 0.12);
+    const pista = (pts, ancho = 6) => { const cur = curva(pts), n = Math.max(8, Math.round(cur.getLength() / 1.5)), pos = [], idx = [];
+      for (let i = 0; i <= n; i++) { const p = cur.getPointAt(i / n), tg = cur.getTangentAt(i / n), nx = -tg.z, nz = tg.x; pos.push(p.x + nx * ancho / 2, 0.02, p.z + nz * ancho / 2, p.x - nx * ancho / 2, 0.02, p.z - nz * ancho / 2); if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(pos.filter((_, i) => i % 3 !== 1).map(v => v / 8), 2)); geo.setIndex(idx); const me = new T.Mesh(geo, asf); me.material.side = T.DoubleSide; me.receiveShadow = true; g.add(me); }; /* normales siempre hacia arriba (antes, según el sentido, quedaban hacia abajo: asfalto negro) */
+    // recorrido con paradas: puntos, índices de parada y tiempos [parada, tramo, parada, tramo, …, vuelta]; vuelve marcha adelante
+    const recorrido = (obj, pts, paradas, tiempos, fase = 0) => { const cur = curva(pts), Lc = cur.getLength(), N = 600, S = [...Array(N + 1)].map((_, i) => cur.getPointAt(i / N));
+      const uDe = (i) => { const q = new T.Vector3(pts[i][0], 0, pts[i][1]); let b = 0, bd = 1e9; S.forEach((p, k) => { const d = p.distanceToSquared(q); if (d < bd) { bd = d; b = k; } }); return b / N; };
+      const U = paradas.map(uDe), P = tiempos.reduce((a, b) => a + b, 0); obj.rotation.order = 'YXZ'; g.add(obj);
+      return (t) => { let cc = ((t + fase) % P + P) % P, i = 0, u = 0, dir = 1, tramo = -1, kk = 0;
+        for (; i < tiempos.length; i++) { if (cc < tiempos[i]) break; cc -= tiempos[i]; } kk = cl(cc / tiempos[Math.min(i, tiempos.length - 1)]);
+        const nP = U.length; if (i % 2 === 0) { const pi = i / 2; u = pi < nP ? U[pi] : U[0]; tramo = -1; } else { const a = (i - 1) / 2; if (a < nP - 1) { u = lerp(U[a], U[a + 1], sm(kk)); tramo = a; } else { u = lerp(U[nP - 1], U[0], sm(kk)); dir = -1; tramo = nP - 1; } }
+        const p = cur.getPointAt(cl(u)), tg = cur.getTangentAt(cl(u)); obj.position.set(p.x, 0, p.z); obj.rotation.y = Math.atan2(-tg.z, tg.x) + (dir < 0 ? Math.PI : 0); if (obj.rodar) obj.rodar(u * Lc);
+        return { parada: i % 2 === 0 ? i / 2 : -1, tramo, k: kk, vuelta: dir < 0 }; }; };
+    const etiqueta = (obj, txt, col, y = 4.8) => { const e = K.etiqueta(txt, col); e.position.set(0, y, 0); obj.add(e); return e; };
+    // 1 · camión de big-bags con retorno de tablero: gestor (frente) → PLASTICPeople (patio oeste) → i-Slab · iPath → gestor
+    const cam1 = K.camion({ color: 0x2f6f9e, largo: 9 }); caja(6.2, 0.15, 2.4, Mt.oscuro, -1.2, 1.3, 0, cam1); const sacos = new T.Group(), tabl = new T.Group(); cam1.add(sacos, tabl);
+    for (let i = 0; i < 4; i++) { const sb = new T.Mesh(OB.bigbag(), OB.materiales().bigbag); sb.position.set(-3.4 + i * 1.45, 1.38, 0); sb.castShadow = true; sacos.add(sb); }
+    { const c = new T.Color(); for (let i = 0; i < 16; i++) { const m = new T.Mesh(new T.BoxGeometry(2.44, 0.02, 1.22), K.mS(0xffffff, { roughness: 0.6 })); m.material.color.copy(c.set(CC.pp.TABLEROS[i % CC.pp.TABLEROS.length].hex)); m.position.set(-2.4 + (i % 2) * 2.5, 1.4 + Math.floor(i / 2) * 0.025, 0); m.castShadow = true; tabl.add(m); } }
+    const e1a = etiqueta(cam1, 'Granza y escama → PLASTICPeople', '#56DCE6'), e1b = etiqueta(cam1, 'Tablero → i-Slab · iPath (molde perdido)', '#c6f432');
+    const R1 = [[24, 12.6], [8, 11.8], [-38, 12], [-50, 10.5], [-50, -36], [-45, -46], [-36, -52], [-28, -48], [-34, -42], [-52.5, -36], [-52.5, 6], [-44, 11], [0, 11.5], [8, 22.5], [52, 22.5], [58, 30], [58, 39]];
+    const v1 = recorrido(cam1, R1, [0, 6, 16], [2.5, 12, 3.5, 15, 3, 20], 3);
+    // 2 · plataforma autónoma con fardos: portón trasero del gestor → patio de entrada de PLAEX
+    const agv = new T.Group(); caja(3.4, 0.45, 2.1, K.mS(0x2a2f35, { roughness: 0.5, metalness: 0.4 }), 0, 0.35, 0, agv); caja(3.42, 0.06, 2.12, K.brillo(0x56dce6, 2), 0, 0.2, 0, agv).castShadow = false; cil(0.09, 0.09, 0.12, Mt.oscuro, 1.6, 0.66, 0, agv, 12);
+    [[-1.2, 1], [1.2, 1], [-1.2, -1], [1.2, -1]].forEach(([x, s2]) => { const r = cil(0.22, 0.22, 0.16, Mt.goma, x, 0.22, s2 * 0.98, agv, 14); r.rotation.x = Math.PI / 2; });
+    const fardos = new T.Group(); agv.add(fardos); const balaG = OB.bala(), balaM = K.balaMat('#7a7f86'); for (let i = 0; i < 4; i++) { const b = new T.Mesh(balaG, balaM); b.position.set(-0.6 + (i % 2) * 1.15, 0.6 + Math.floor(i / 2) * 0.76, 0); b.castShadow = true; fardos.add(b); }
+    etiqueta(agv, 'Fardos de mixto → PLAEX · plataforma autónoma', '#c6f432', 3.6);
+    const R2 = [[40, -15.2], [40, -26], [50, -42], [64, -62], [69, -78]], v2 = recorrido(agv, R2, [0, 4], [3, 13, 3, 12], 7);
+    const pilaPLAEX = new T.Group(); pilaPLAEX.position.set(66, 0, -84); g.add(pilaPLAEX); const fardosDest = []; for (let i = 0; i < 12; i++) { const b = new T.Mesh(balaG, balaM); b.position.set((i % 4) * 1.15, Math.floor(i / 4) * 0.76, 0); b.castShadow = true; pilaPLAEX.add(b); fardosDest.push(b); }
+    // 3 · volquete de árido RCD 0/6 a PLAEX (bascula la caja en destino)
+    const volq = K.camion({ color: 0xe8ecef, largo: 8 }); const caja3 = new T.Group(); caja3.position.set(-3.6, 1.35, 0); volq.add(caja3); [-1, 1].forEach(s2 => caja(5.4, 1.0, 0.08, K.mS(0xe8894a), 2.7, 0.55, s2 * 1.15, caja3)); caja(5.4, 0.1, 2.3, K.mS(0xe8894a), 2.7, 0.05, 0, caja3); caja(0.08, 1.0, 2.3, K.mS(0xe8894a), 5.4, 0.55, 0, caja3);
+    const aridoC = caja(5.2, 0.7, 2.1, K.mS(0xb9b1a4, { roughness: 1, map: OB.tex.tierra(3) }), 2.7, 0.45, 0, caja3); etiqueta(volq, 'Árido RCD 0/6 → PLAEX-crete', '#E8894A');
+    const caeV = FX.emisor({ n: 260, geo: new T.IcosahedronGeometry(0.5, 0), colores: OB.PALETA.rcd, semilla: 140 }); g.add(caeV);
+    const R3 = [[80, -28], [82, -42], [78, -56], [72, -66]], v3 = recorrido(volq, R3, [0, 3], [3, 8, 4, 8], 11);
+    // 4 · hormigonera: torre de la planta de hormigón → i-Slab · iPath (calle propia, x = 71)
+    const horm = K.camion({ color: 0xe8ecef, largo: 8 }); const tambor = new T.Group(); tambor.position.set(-1.4, 2.5, 0); horm.add(tambor); const tb = cil(1.0, 1.15, 4.2, K.mS(0xf2b705, { roughness: 0.45 }), 0, 0, 0, tambor, 18); tb.rotation.z = Math.PI / 2 - 0.18;
+    for (let i = 0; i < 3; i++) { const h = new T.Mesh(new T.TorusGeometry(1.05, 0.04, 4, 20), Mt.oscuro); h.rotation.y = Math.PI / 2; h.position.x = -1.4 + i * 1.4; tambor.add(h); } etiqueta(horm, 'Hormigón con árido RCD → i-Slab · iPath', '#c6f432', 5.2);
+    const hormigon = FX.emisor({ n: 260, geo: new T.SphereGeometry(0.5, 6, 4), colores: ['#8f8b84', '#9a958d', '#85817a'], semilla: 86 }); g.add(hormigon);
+    const R4 = [[71, 6.6], [71, 16], [71, 28], [71, 40]], v4 = recorrido(horm, R4, [0, 3], [4, 5, 2.5, 5]);
+    // calles de servicio fuera de la solera (la solera del gestor ya es firme)
+    pista([[-51, -34], [-51, -46], [-40, -50]], 9); pista([[40, -34], [50, -42], [64, -62], [69, -80]], 5); pista([[82, -34], [82, -42], [78, -56], [72, -66]], 6); pista([[71, 34], [71, 41]], 6); pista([[58, 25], [58, 40]], 6);
     const P = (x, y, z) => new T.Vector3(x, y, z);
-    const pts = () => [{ p: P(0, 14, -4), t: 'Centro de gestión', d: 'todo entra en bruto' }, { p: P(SITIO.tablero.x, 16, SITIO.tablero.z), t: 'PLASTICPeople', d: 'escama → tablero' }, { p: P(SITIO.plaex.x, 12, SITIO.plaex.z), t: 'PLAEX', d: 'mixto + árido → bloque A1' },
-      { p: P(SITIO.islab.x, 16, SITIO.islab.z), t: 'i-Slab · iPath', d: 'placa J y pieza iPath' }, { p: P(64, 12, -12), t: 'Planta RCD', d: 'árido 0/6 · 6/12 · 12/20' }, { p: P(73, 16, 6), t: 'Planta de hormigón', d: 'al lado de i-Slab' }];
+    function pintar(TC, t) { const on = TC > 31; [cam1, agv, volq, horm].forEach(o => o.visible = on);
+      const r1 = v1(t); sacos.visible = (r1.parada === 0 && r1.k > 0.5) || r1.tramo === 0 || (r1.parada === 1 && r1.k < 0.45); tabl.visible = (r1.parada === 1 && r1.k > 0.55) || r1.tramo === 1 || (r1.parada === 2 && r1.k < 0.5); e1a.visible = sacos.visible && !tabl.visible; e1b.visible = tabl.visible;
+      const r2 = v2(t); fardos.visible = (r2.parada === 0 && r2.k > 0.5) || r2.tramo === 0 || (r2.parada === 1 && r2.k < 0.5); const viajes = Math.floor((t + 7) / 31); fardosDest.forEach((b, i) => b.visible = i < 4 + (viajes % 3) * 4);
+      const r3 = v3(t), bas = r3.parada === 1 ? Math.sin(cl(r3.k) * Math.PI) : 0; caja3.rotation.z = bas * 0.75; aridoC.visible = r3.tramo === 0 || (r3.parada === 1 && r3.k < 0.55) || (r3.parada === 0 && r3.k > 0.5);
+      volq.updateMatrixWorld(true); const pc = new T.Vector3(-3.8, 1.2, 0).applyMatrix4(volq.matrixWorld); caeV.pintar(t, { origen: [pc.x, pc.y, pc.z], caja: [0.4, 0.2, 1.8], vel: [0, -0.5, 0], disp: [0.6, 0.3, 0.6], g: -9.81, vidaA: 0.4, vidaB: 0.6, tope: 0.15, escala: 0.08, giro: 5, densidad: r3.parada === 1 && r3.k > 0.2 && r3.k < 0.7 && on ? 1 : 0 });
+      const r4 = v4(t); tambor.rotation.x = t * (r4.parada === 0 ? 3 : 1); hormigon.pintar(t, { origen: [71, 4.4, 6.6], caja: [0.3, 0.1, 0.3], vel: [0, -1, 0], disp: [0.1, 0.1, 0.1], g: -9.81, vidaA: 0.3, vidaB: 0.4, tope: 2.2, escala: 0.14, giro: 2, densidad: r4.parada === 0 && on ? 1 : 0 }); }
+    const KH = [[0, -36, 30, -12, -70, 3, -66], [0.3, -26, 72, 92, -10, 0, -40], [0.66, 40, 142, 202, 30, 0, -12], [1, 30, 175, 225, 32, 0, -14]];
+    const pts = () => [{ p: P(0, 14, -4), t: 'Centro de gestión', d: 'todo entra en bruto' }, { p: P(SITIO.tablero.x, 16, SITIO.tablero.z), t: 'PLASTICPeople', d: 'escama → tablero' }, { p: P(-81, 16, -70), t: 'Palas · nave cerrada', d: 'pegada a PLASTICPeople' }, { p: P(SITIO.plaex.x, 12, SITIO.plaex.z), t: 'PLAEX', d: 'mixto + árido → bloque A1' },
+      { p: P(SITIO.islab.x, 16, SITIO.islab.z), t: 'i-Slab · iPath', d: 'placa J y pieza iPath' }, { p: P(64, 12, -12), t: 'Planta RCD', d: 'árido 0/6 · 6/12 · 12/20' }, { p: P(73, 16, 6), t: 'Planta de hormigón', d: 'hormigonera a i-Slab' }];
     return { SITIO, pintar, KH, pts };
   }
 
@@ -287,7 +313,7 @@
     const solera = caja(150, 0.2, 70, K.mS(0xa9a6a0, { roughness: 0.92, metalness: 0, map: OB.tex.hormigon(14) }), 5, -0.1, 0, g);
     const vial = caja(200, 0.02, 7, K.mS(0xffffff, { roughness: 0.95, map: OB.tex.asfalto(30) }), -10, 0.01, 16, g);
     for (let x = -100; x < 90; x += 6) caja(3, 0.012, 0.15, K.mS(0xf2f2f2, { roughness: 0.6 }), x, 0.03, 16, g).castShadow = false;
-    const nave = K.nave(90, 26, 11, g, { huecos: [[-42.5, -36.5], [-29.5, -23.5]] }); /* portones de las bahías: sin pilar en el paso del camión */ nave.position.set(0, 0, -4);
+    const nave = K.nave(90, 26, 11, g, { huecos: [[-42.5, -36.5], [-29.5, -23.5]], puertaFondo: [37, 43, 5.2] }); /* portón trasero: salida de fardos a PLAEX */ /* portones de las bahías: sin pilar en el paso del camión */ nave.position.set(0, 0, -4);
     caja(90, 0.5, 0.25, K.mS(0xc6f432, { roughness: 0.5 }), 0, 10.5, 9.0, g); // dintel frontal con banda de color
     // rótulo de la nave
     { const p = K.panelLED(14, 1.4, 1024); p.escribir(['CENTRO DE GESTIÓN DE RESIDUOS', 'Recepción · triaje · granza · árido'], '#c6f432'); p.position.set(-26, 12.3, 9.2); g.add(p); }
@@ -447,7 +473,7 @@
       ['Planta de RCD en dos etapas', 'Alimentador con precribador, machacadora de mandíbulas, overband para la ferralla y triaje manual de madera, plástico y yeso; después molino de impactos y criba de tres pisos en circuito cerrado: el rechazo grueso vuelve al molino. Cintas radiales a 0/6, 6/12 y 12/20.', 'hip'],
       ['Planta de hormigón, al lado', 'Las tolvas de árido reciclado alimentan la cinta de pesaje; cemento de dos silos por sinfín, agua, aditivo y fibra de acero de neumático reciclado entran en la amasadora de doble eje. La cuba cruza el vial hasta i-Slab · iPath. Proporción de árido RCD ◇.', 'hip'],
       ['Palas de aerogenerador', 'Llegan en tramos desde el parque eólico y se gestionan aquí, como todo. Corte en húmedo con hilo diamantado (sin polvo de vidrio), insertos metálicos de la raíz al imán, tramos sanos como perfil hueco tras ensayo de lote ◇ y el resto a trituradora de dos ejes, molino y ciclón: fibra de vidrio para bloque y hormigón, finos de resina aparte.', 'hip'],
-      ['Hub integral', 'Las fábricas, pegadas al gestor: la granza y la escama van por galería cubierta a PLASTICPeople; el plástico mixto, las balas y el árido, a PLAEX; el hormigón con árido RCD, a i-Slab · iPath, que recibe el tablero PLASTICPeople como base y molde perdido. El lote conserva su genealogía hasta la casa ◇.', 'hip']];
+      ['Hub integral', 'Las fábricas, pegadas al gestor y servidas por vehículos, sin cintas entre naves: un camión lleva granza y escama a PLASTICPeople y vuelve cargado de tablero para i-Slab · iPath (base y molde perdido); una plataforma autónoma saca los fardos de mixto por el portón trasero hacia PLAEX; un volquete lleva el árido RCD 0/6 y la hormigonera, el hormigón con árido reciclado a i-Slab · iPath. Cada vehículo tiene su carril ◇.', 'hip']];
 
     let ultimoBas = '';
     const DUR = 62; // CC 4.0 · 32 s de recepción y líneas · 10 s de planta RCD y hormigón · 10,4 s de palas · 9,6 s de hub integral
@@ -510,7 +536,7 @@
       for (let i = 0; i < 6; i++) { dummy.position.set(GX0 + 21 + (i % 3) * 1.05, 0, ZG - 0.5 + Math.floor(i / 3) * 1.05); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(i < nLl ? 1 : 0.0001); dummy.updateMatrix(); sacosG.setMatrixAt(i, dummy.matrix); } sacosG.instanceMatrix.needsUpdate = true;
       // planta RCD y de hormigón (continuas)
       RCD.pintar(TC, t);
-      // hub: galerías y lanzadera
+      // hub: vehículos entre naves
       HUB.pintar(TC, t);
       // patio
       opsP.forEach((o, i) => { const fase = t * 0.35 + i * 2.1, r = 3.2; if (i === 0) { o.position.set(-33 + Math.cos(fase) * 0.6, 0, 6); o.rotation.y = -Math.PI / 2; o.pose(u > 0.24 && u < 0.36 ? 'senalar' : 'pie'); } else { const x = lerp(-8, 30, ((fase / 6.283) + i * 0.3) % 1); o.position.set(x, 0, -3.8 + i * 7.5); o.rotation.y = 0; o.pose('andar', t * 1.1 + i); } });
@@ -532,7 +558,8 @@
       if (i === 10) pts.push({ p: P(PAL.BLX, 5.2, PAL.BLZ), t: 'Hilo diamantado', d: 'Corte en húmedo, sin polvo de vidrio' }, { p: P(PAL.BLX + 24, 5.6, PAL.BLZ), t: 'Trituradora de dos ejes', d: 'Fibra GFRP · finos de resina' }, { p: P(PAL.BLX - 24, 4.4, PAL.BLZ + 1), t: 'Perfiles de pala', d: 'Tramos sanos · ensayo de lote ◇' });
       if (i === 8 || i === 9) RCD.pts(i).forEach(q => pts.push(q)); if (i === 11) HUB.pts().forEach(q => pts.push(q));
       const amb = !enHub ? ['dia', 'dia', 0] : ['dia', 'oro', sm(rango(TC, 54, 62)) * 0.6];
-      return { K: enPalas ? PAL.KP : enRCD ? RCD.KR : enHub ? HUB.KH : K0, uK: enPalas ? tpal / 10.4 : enRCD ? (TC - 32) / 10 : enHub ? (TC - 52.4) / 9.6 : u, amb, rs: enPalas ? 34 : enHub ? 150 : u < 0.06 ? 70 : enRCD ? 34 : 30, hub: HUB.SITIO, h: { ceja: 'Centro de gestión de residuos', titulo: 'Todo llega en bruto.', chips: CHIPS, chip: i, sub: TX[i][0], texto: TX[i][1], ev: TX[i][2], kpis, puntos: pts,
+      const shR = TC < 35.5 ? 0 : TC < 38.5 ? 1 : 2, aR = [32, 35.5, 38.5][shR], bR = [35.5, 38.5, 42][shR], cortes = [32, 35.5, 38.5, 42, 52.4], fund = 0.9 * Math.max(0, 1 - Math.min(...cortes.map(c => Math.abs(TC - c))) / 0.28);
+      return { seg: enRCD ? 'r' + shR : enPalas ? 'p' : enHub ? 'h' : 'l', fund, K: enPalas ? PAL.KP : enRCD ? RCD.SH[shR] : enHub ? HUB.KH : K0, uK: enPalas ? tpal / 10.4 : enRCD ? (TC - aR) / (bR - aR) : enHub ? (TC - 52.4) / 9.6 : u, amb, rs: enPalas ? 34 : enHub ? 150 : u < 0.06 ? 70 : enRCD ? 34 : 30, hub: HUB.SITIO, h: { ceja: 'Centro de gestión de residuos', titulo: 'Todo llega en bruto.', chips: CHIPS, chip: i, sub: TX[i][0], texto: TX[i][1], ev: TX[i][2], kpis, puntos: pts,
         barras: i >= 5 && i <= 7 ? fr7.map(([n, c, p]) => ({ n, c, p })) : null } };
     }
     return { g, actualizar, hub: HUB.SITIO };

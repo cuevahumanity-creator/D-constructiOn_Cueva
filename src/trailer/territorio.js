@@ -47,7 +47,7 @@
     const asf = K.mS(0xffffff, { roughness: 0.92, map: OB.tex.asfalto(60) }), raya = K.brillo(0xf2f2f2, 0.9);
     const curvas = RUTAS.map(pts => { const cur = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.2), L = cur.getLength(), n = Math.max(8, Math.round(L / 4)), pos = [], idx = [], ry = [];
       for (let i = 0; i <= n; i++) { const p = cur.getPointAt(i / n), tg = cur.getTangentAt(i / n), nx = -tg.z, nz = tg.x; pos.push(p.x + nx * 3.4, 0.07, p.z + nz * 3.4, p.x - nx * 3.4, 0.07, p.z - nz * 3.4); if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
-      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); const me = new T.Mesh(geo, asf); me.receiveShadow = true; g.add(me);
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); { const nr = geo.attributes.normal; for (let i = 0; i < nr.count; i++) nr.setXYZ(i, 0, 1, 0); } const me = new T.Mesh(geo, asf); me.material.side = T.DoubleSide; /* normales hacia arriba en cualquier sentido de trazado */ me.receiveShadow = true; g.add(me);
       cur.L = L; return cur; });
     // puentes donde una carretera cruza el río
     curvas.forEach(cur => { for (let i = 0; i < 200; i++) { const p = cur.getPointAt(i / 200), q = cur.getPointAt((i + 1) / 200); if ((p.x - rioX(p.z)) * (q.x - rioX(q.z)) < 0) { const tg = cur.getTangentAt(i / 200), a = Math.atan2(-tg.z, tg.x), b = new T.Group(); b.position.set(p.x, 0, p.z); b.rotation.y = a; g.add(b);

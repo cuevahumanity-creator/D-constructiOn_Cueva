@@ -129,7 +129,7 @@
   // ---------- bala de residuo con color por fracción ----------
   K.balaMat = function (hex) { const OM = OB.materiales(); const m = OM.bala.clone(); m.color = new T.Color(hex); return m; };
   // ---------- sprite de etiqueta 3D ----------
-  K.etiqueta = function (txt, col = '#56DCE6') { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d'); x.fillStyle = 'rgba(4,8,14,.72)'; x.fillRect(0, 0, 512, 96); x.fillStyle = col; x.fillRect(0, 0, 6, 96); x.fillStyle = '#eef6f8'; x.font = '600 34px Inter, sans-serif'; x.fillText(txt, 22, 60);
+  K.etiqueta = function (txt, col = '#56DCE6') { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d'); x.fillStyle = 'rgba(4,8,14,.72)'; x.fillRect(0, 0, 512, 96); x.fillStyle = col; x.fillRect(0, 0, 6, 96); x.fillStyle = '#eef6f8'; let fs = 34; x.font = `600 ${fs}px Inter, sans-serif`; const an = x.measureText(txt).width; if (an > 470) { fs = Math.floor(fs * 470 / an); x.font = `600 ${fs}px Inter, sans-serif`; } x.fillText(txt, 22, 48 + fs * 0.35); /* el texto cabe siempre */
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false })); s.scale.set(0.2, 0.0375, 1); s.renderOrder = 20; return s; };
   // nube suave (vapor, polvo): convierte un emisor básico en discos difuminados con tono
   const puf = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
@@ -138,7 +138,9 @@
   // nave industrial abierta por el frente (+z): pórticos, cubierta a dos aguas, lucernarios, lámparas
   K.nave = function (L, W, H, p, o = {}) {
     const g = new T.Group(), Mt = K.mats(); p.add(g); const dummy = new T.Object3D();
-    caja(L, H, 0.2, Mt.chapa, 0, H / 2, -W / 2, g); if (!o.sinLados) { caja(0.2, H, W, Mt.chapa, -L / 2, H / 2, 0, g); caja(0.2, H, W, Mt.chapa, L / 2, H / 2, 0, g); }
+    if (o.puertaFondo) { const [a, b2, hp] = o.puertaFondo; caja(a + L / 2, H, 0.2, Mt.chapa, (-L / 2 + a) / 2, H / 2, -W / 2, g); caja(L / 2 - b2, H, 0.2, Mt.chapa, (b2 + L / 2) / 2, H / 2, -W / 2, g); caja(b2 - a, H - hp, 0.2, Mt.chapa, (a + b2) / 2, (H + hp) / 2, -W / 2, g); // portón en el fondo
+      caja(b2 - a + 0.4, 0.5, 0.5, Mt.amarillo, (a + b2) / 2, hp + 0.25, -W / 2 + 0.2, g); [a, b2].forEach(x => caja(0.25, hp, 0.4, Mt.amarillo, x, hp / 2, -W / 2 + 0.15, g)); }
+    else caja(L, H, 0.2, Mt.chapa, 0, H / 2, -W / 2, g); if (!o.sinLados) { caja(0.2, H, W, Mt.chapa, -L / 2, H / 2, 0, g); caja(0.2, H, W, Mt.chapa, L / 2, H / 2, 0, g); }
     const nP = Math.round(L / 6) + 1, pil = new T.InstancedMesh(new T.BoxGeometry(0.35, H, 0.35), Mt.gris, nP * 2), cer = new T.InstancedMesh(new T.BoxGeometry(0.22, 0.55, W / 2 + 0.3), Mt.gris, nP * 2);
     for (let i = 0; i < nP; i++) { const x = -L / 2 + i * L / (nP - 1); [-1, 1].forEach((s, j) => { const hueco = s > 0 && (o.huecos || []).some(([a, b]) => x > a && x < b); dummy.position.set(x, hueco ? -50 : H / 2, s * (W / 2 - 0.2)); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); pil.setMatrixAt(i * 2 + j, dummy.matrix); dummy.position.set(x, H + W * 0.06 + 0.1, s * W / 4); dummy.rotation.set(s * 0.12, 0, 0); dummy.updateMatrix(); cer.setMatrixAt(i * 2 + j, dummy.matrix); }); }
     pil.castShadow = cer.castShadow = true; g.add(pil, cer);
