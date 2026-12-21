@@ -63,7 +63,7 @@
     fa.forEach(([x, z], i) => { dummy.position.set(x, 3.5, z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); postes.setMatrixAt(i, dummy.matrix); dummy.position.y = 7.1; dummy.updateMatrix(); focos.setMatrixAt(i, dummy.matrix); }); g.add(postes, focos);
     // suelo iPath del barrio: módulos de 1,5 m con junta y canto de plancha
     { const tx = K.texIPath().clone(); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(126 / 3, 96 / 1.5); tx.needsUpdate = true;
-      const s = new T.Mesh(new T.PlaneGeometry(126, 96), K.mS(0xffffff, { map: tx, roughness: 0.85 })); s.rotation.x = -Math.PI / 2; s.position.set(2, 0.03, 0); s.receiveShadow = true; g.add(s);
+      const s = new T.Mesh(new T.PlaneGeometry(126, 96), K.mS(0xffffff, { map: tx, roughness: 0.85 })); s.rotation.x = -Math.PI / 2; s.position.set(2, 0.12, 0); s.receiveShadow = true; g.add(s);
       const borde = new T.Mesh(new T.RingGeometry(0, 1, 4), K.brillo(0xc6f432, 1.2)); borde.visible = false; g.add(borde); }
     // ---------- paisaje continuo: campos en mosaico, bosques en las colinas, aldeas, más aerogeneradores ----------
     const R3 = FX.rng(808), cerca = [];
@@ -74,7 +74,7 @@
       const CAMPO = ['#8d9a4a', '#a7a05a', '#c2b06a', '#6f8a3e', '#9c7f52', '#7d9a52', '#b9a35e', '#5f7a3a'], lista = [];
       for (let x = -420; x <= 420; x += 38) for (let z = -400; z <= 430; z += 38) { const jx = x, jz = z, r = Math.hypot(jx, jz - 20); if (r > 430 || !libre(jx, jz, 16)) continue; const h = altura(jx, jz); if (h > 22) continue; lista.push([jx, h, jz]); }
       const campos = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), K.mS(0xffffff, { map: surco, roughness: 0.97 }), lista.length);
-      lista.forEach(([x, h, z], i) => { dummy.position.set(x, h + 0.08, z); dummy.rotation.set(0, R3() < 0.5 ? 0 : Math.PI / 2, 0); dummy.scale.set(36.6, 1, 36.6); /* mosaico: lindes finas entre parcelas */ dummy.updateMatrix(); campos.setMatrixAt(i, dummy.matrix); campos.setColorAt(i, new T.Color(CAMPO[Math.floor(R3() * CAMPO.length)])); });
+      lista.forEach(([x, h, z], i) => { dummy.position.set(x, h + 0.14, z); dummy.rotation.set(0, R3() < 0.5 ? 0 : Math.PI / 2, 0); dummy.scale.set(36.6, 1, 36.6); /* mosaico: lindes finas entre parcelas */ dummy.updateMatrix(); campos.setMatrixAt(i, dummy.matrix); campos.setColorAt(i, new T.Color(CAMPO[Math.floor(R3() * CAMPO.length)])); });
       campos.receiveShadow = true; g.add(campos); }
     { const NT = 1600, tron = new T.InstancedMesh(new T.CylinderGeometry(0.25, 0.4, 3, 5).translate(0, 1.5, 0), K.mS(0x4a3a2c), NT), copa = new T.InstancedMesh(new T.IcosahedronGeometry(2.4, 1).translate(0, 4.6, 0), K.mS(0xffffff, { roughness: 0.9, flatShading: true }), NT); let n = 0, intentos = 0;
       while (n < NT && intentos++ < 30000) { const a = R3() * 6.283, r = 150 + Math.sqrt(R3()) * 280, x = Math.cos(a) * r, z = Math.sin(a) * r + 20; if (!libre(x, z, 4)) continue; const h = altura(x, z); if (h < 2 && R3() < 0.75) continue; const sc = 0.7 + R3() * 0.9;
@@ -91,7 +91,7 @@
     // ---------- parcelas de las instalaciones: patio, vallado, aparcamiento y cinturón de árboles (no son islas) ----------
     const sitios = []; const cemento = K.mS(0xbab4a8, { roughness: 0.9, map: OB.tex.hormigon(30) });
     const sitio = (box) => { const x0 = box.min.x - 8, x1 = box.max.x + 8, z0 = box.min.z - 8, z1 = box.max.z + 8, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, L = x1 - x0, W = z1 - z0;
-      const patio = new T.Mesh(new T.PlaneGeometry(L, W).rotateX(-Math.PI / 2), cemento); patio.position.set(cx, 0.06, cz); patio.receiveShadow = true; g.add(patio);
+      const patio = new T.Mesh(new T.PlaneGeometry(L, W).rotateX(-Math.PI / 2), cemento); patio.position.set(cx, 0.1, cz); patio.receiveShadow = true; g.add(patio);
       const per = 2 * (L + W), np = Math.floor(per / 4), postes = new T.InstancedMesh(new T.BoxGeometry(0.12, 2.0, 0.12).translate(0, 1, 0), K.mS(0x6b7178, { metalness: 0.6, roughness: 0.4 }), np), malla = []; let k = 0;
       const borde = (s2) => { if (s2 < L) return [x0 + s2, z0]; s2 -= L; if (s2 < W) return [x1, z0 + s2]; s2 -= W; if (s2 < L) return [x1 - s2, z1]; s2 -= L; return [x0, z1 - s2]; };
       for (let i = 0; i < np; i++) { const [x, z] = borde(i * 4); dummy.position.set(x, 0, z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); postes.setMatrixAt(k++, dummy.matrix); } g.add(postes);

@@ -12,7 +12,7 @@
 
   // ---------- capítulos ----------
   const CAP = [
-    { id: 'apertura', t: 'Hiperconsumo', d: 44 }, { id: 'escala', t: 'La casa en residuo', d: 28 }, { id: 'transformacion', t: 'De cosas a casa', d: 18 },
+    { id: 'apertura', t: 'Hiperconsumo', d: 44 }, { id: 'transformacion', t: 'De cosas a casa', d: 20 }, { id: 'escala', t: 'La casa en residuo', d: 21 },
     { id: 'cgm', t: 'Centro de gestión', d: 62 }, { id: 'tablero', t: 'PLASTICPeople', d: 24 }, { id: 'plaex', t: 'PLAEX', d: 26 }, { id: 'islab', t: 'i-Slab · iPath', d: 24 },
     { id: 'sistema', t: 'Sistema', d: 14 }, { id: 'obra', t: 'Automontaje 24/7', d: 36 }, { id: 'banco', t: 'Banco de materiales', d: 24 }, { id: 'metamorfosis', t: 'Mismas piezas', d: 30 }, { id: 'territorio', t: 'Territorio circular', d: 30 }, { id: 'cierre', t: 'Cierre', d: 12 }];
   const ACTOS = { apertura: 'I · El residuo', escala: 'I · El residuo', transformacion: 'I · El residuo', cgm: 'II · La industria', tablero: 'II · La industria', plaex: 'II · La industria', islab: 'II · La industria',
@@ -94,26 +94,25 @@
       let lx = (rnd() - 0.5) * sx, ly = (rnd() - 0.5) * p.sy, lz = (rnd() - 0.5) * sz; const cara = Math.floor(rnd() * 3); if (cara === 0) ly = Math.sign(ly || 1) * p.sy / 2; else if (cara === 1) lx = Math.sign(lx || 1) * sx / 2; else lz = Math.sign(lz || 1) * sz / 2;
       const r0 = p.rot || 0, c = Math.cos(r0), s = Math.sin(r0); P.tx[i * 3] = p.x + lx * c + lz * s; P.tx[i * 3 + 1] = p.y + ly; P.tx[i * 3 + 2] = p.z - lx * s + lz * c; } });
   }
-  function particulas(fase, u, Tg) { // fase: 'apertura' | 'materia'
-    if (fase === 'apertura' && !PART[0].st) { const Mm = CONS.monton, Rr = FX.rng(4242); PART.forEach(P => { P.st = new Float32Array(NP * 3); for (let i = 0; i < NP; i++) { const q = Mm.forma.muestra(Rr); P.st.set(q, i * 3); } }); } // salida: la superficie del montón enterrado
+  // CC 4.2 · relojes del acto I: el estallido se ralentiza al final (velocidad 1 → 0,35) y el tiempo bala del capítulo siguiente arranca
+  // a esa misma velocidad, baja a 0,1 y vuelve a 1: los restos quedan suspendidos sin saltos entre capítulos
+  const velEst = (v) => v < 0.55 ? 1 : lerp(1, 0.35, sm((v - 0.55) / 0.45)), TABEST = (() => { const n = 400, a = new Float32Array(n + 1); for (let i = 1; i <= n; i++) a[i] = a[i - 1] + velEst((i - 0.5) / n) / n * 8.8; return a; })();
+  const relojEstallido = (v) => { const x = cl(v) * 400, i = Math.floor(x), f = x - i; return i >= 400 ? TABEST[400] : lerp(TABEST[i], TABEST[i + 1], f); }, TEST = relojEstallido(1);
+  function particulas(fase, u, c) { // fase: 'estallido' (u = avance del estallido) | 'matrix' (u del capítulo De cosas a casa) · c: reloj vivido
+    if (!PART[0].st) { const Mm = CONS.monton, Rr = FX.rng(4242); PART.forEach(P => { P.st = new Float32Array(NP * 3); for (let i = 0; i < NP; i++) { const q = Mm.forma.muestra(Rr); P.st.set(q, i * 3); } }); } // salida: la superficie del montón enterrado
     PART.forEach(P => {
-      const { im, s, tx, ti } = P; im.visible = true;
+      const { im, s, tx } = P; im.visible = true;
       for (let i = 0; i < NP; i++) { const o = i * 10;
-        const ang = s[o + 1] * 6.283 + Tg * (0.12 + s[o + 2] * 0.22) * (s[o + 3] > 0.5 ? 1 : -1), rad = 2.5 + s[o + 4] * 10, y = 0.6 + s[o + 5] * 7 + Math.sin(Tg * 0.7 + s[o + 6] * 6) * 0.7;
-        let x = Math.cos(ang) * rad, yy = y, z = Math.sin(ang) * rad;
-        // pila de su corriente (capítulo Materia)
-        const cx = (ti - 1) * 6.5, hh = 2.4 * (1 - Math.sqrt(s[o + 7])), rr = (1 - hh / 2.4) * 2.1 * Math.sqrt(s[o + 8]) + 0.05, a2 = s[o + 9] * 6.283;
-        const px = cx + Math.cos(a2) * rr, py = hh * 0.92 + 0.02, pz = Math.sin(a2) * rr;
-        let k, kp;
-        if (fase === 'apertura') { // CC 4.0 · u = avance del estallido (0..1): salen de la superficie del montón, vuelo balístico, remolino y casa
-          const e0 = 0.1 + s[o + 9] * 0.2, tau = Math.max(0, u - e0) * 8.8, sx = P.st[i * 3], sy = P.st[i * 3 + 1], sz = P.st[i * 3 + 2], dl = Math.hypot(sx, sz) || 1, vh = 2.5 + s[o + 4] * 5, vy = 9 + s[o + 5] * 7;
-          const bx = sx + sx / dl * vh * tau, by = Math.max(0.3, sy + vy * tau - 4.9 * tau * tau), bz = sz + sz / dl * vh * tau, kv = sm((u - e0 - 0.05) / 0.2);
-          x = lerp(bx, x, kv); yy = lerp(by, yy, kv); z = lerp(bz, z, kv); k = sm((u - 0.6 - s[o + 9] * 0.14) / 0.26); x = lerp(x, tx[i * 3], k); yy = lerp(yy, tx[i * 3 + 1], k); z = lerp(z, tx[i * 3 + 2], k);
-          if (u < e0) { dummy.position.set(sx, sy, sz); dummy.scale.setScalar(0.0001); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); continue; } }
-        else { kp = sm((u - s[o + 9] * 0.14) / 0.3); const hx = tx[i * 3], hy = tx[i * 3 + 1], hz = tx[i * 3 + 2], arc = Math.sin(kp * Math.PI) * (2 + s[o + 4] * 3);
-          x = lerp(hx, px, kp); yy = lerp(hy, py, kp) + arc; z = lerp(hz, pz, kp); k = 1 - kp; }
-        dummy.position.set(x, yy, z); const spin = (1 - (k || 0)) * (Tg * (0.6 + s[o + 2]) + s[o + 3] * 9);
-        dummy.rotation.set(spin, spin * 0.7 + s[o + 5] * 6, spin * 0.3); dummy.scale.setScalar((0.8 + s[o + 6] * 0.6) * (fase === 'apertura' ? Math.max(0.0001, 1 - sm((u - 0.84 - s[o + 9] * 0.1) / 0.1)) : 1)); /* se funden en la casa */ dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }
+        // nube en suspensión alrededor del montón (gira muy despacio con el reloj vivido)
+        const ang = s[o + 1] * 6.283 + c * (0.12 + s[o + 2] * 0.22) * (s[o + 3] > 0.5 ? 1 : -1), rad = 2.5 + s[o + 4] * 14, y0 = 0.8 + s[o + 5] * 11 + Math.sin(c * 0.7 + s[o + 6] * 6) * 0.6;
+        let x = Math.cos(ang) * rad, yy = y0, z = Math.sin(ang) * rad, k = 0, esc = 1;
+        if (fase === 'estallido') { const e0 = 0.1 + s[o + 9] * 0.2; if (u < e0) { dummy.position.set(P.st[i * 3], P.st[i * 3 + 1], P.st[i * 3 + 2]); dummy.scale.setScalar(0.0001); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); continue; }
+          const tau = c - relojEstallido(e0), sx = P.st[i * 3], sy = P.st[i * 3 + 1], sz = P.st[i * 3 + 2], dl = Math.hypot(sx, sz) || 1, vh = 2.5 + s[o + 4] * 6, vy = 9 + s[o + 5] * 8;
+          const bx = sx + sx / dl * vh * tau, by = Math.max(0.3, sy + vy * tau - 4.9 * tau * tau), bz = sz + sz / dl * vh * tau, kv = sm((u - e0 - 0.05) / 0.25);
+          x = lerp(bx, x, kv); yy = lerp(by, yy, kv); z = lerp(bz, z, kv); }
+        else { k = sm((u - 0.55 - s[o + 9] * 0.14) / 0.3); x = lerp(x, tx[i * 3], k); yy = lerp(yy, tx[i * 3 + 1], k); z = lerp(z, tx[i * 3 + 2], k); esc = Math.max(0.0001, 1 - sm((u - 0.84 - s[o + 9] * 0.1) / 0.1)); } // se funden en la casa
+        dummy.position.set(x, yy, z); const spin = (1 - k) * (c * (0.6 + s[o + 2]) + s[o + 3] * 9);
+        dummy.rotation.set(spin, spin * 0.7 + s[o + 5] * 6, spin * 0.3); dummy.scale.setScalar((0.8 + s[o + 6] * 0.6) * esc); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }
       im.instanceMatrix.needsUpdate = true;
     });
   }
@@ -553,7 +552,13 @@
     if (!pile.dataset.ok) { pile.innerHTML = ['plastico', 'rcd', 'pala'].map(k2 => `<div data-k="${k2}"><b class="cnt" style="color:${CC.dcon.CORRIENTES[k2].color}">0</b><span>${CC.dcon.CORRIENTES[k2].nombre.split(' · ')[0]}</span><small>${({ plastico: 'tableros, bloque PLAEX, perfiles, PET', rcd: `árido reciclado ${f(CC.dcon.opciones(NAT().d).aridoRCD * 100, 0)} % en i-Slab ◇`, pala: 'fibra en hormigón y bloque, perfiles ◇' })[k2]}</small></div>`).join('') + `<p class="tot">Natura traducida: <b>${f(B.total / 1000, 1)} t</b> desviadas · ${f(B.porM2, 0)} kg/m² útil</p>`; pile.dataset.ok = 1; }
     [...pile.querySelectorAll('div')].forEach(d => { d.classList.toggle('v', u > 0.7); d.querySelector('b').textContent = f(B[d.dataset.k] * k / 1000, d.dataset.k === 'pala' ? 2 : 1) + ' t'; }); }
   // reloj con tiempo bala: velocidad 1, baja a 0,1 entre u 0,2 y 0,42 y vuelve (integral numérica, función pura de u)
-  function relojMatrix(u, d) { const v = (x) => 1 - 0.9 * sm(rango(x, 0.16, 0.24)) * (1 - sm(rango(x, 0.38, 0.46))); let a = 0; const n = 120, du = u / n; for (let i = 0; i < n; i++) a += v((i + 0.5) * du) * du; return a * d; }
+  function relojMatrix(u, d) { const v = (x) => lerp(0.35, 0.1, sm(rango(x, 0, 0.18))) + 0.9 * sm(rango(x, 0.38, 0.5)); let a = 0; const n = 120, du = u / n; for (let i = 0; i < n; i++) a += v((i + 0.5) * du) * du; return a * d; }
+  // cámara del capítulo De cosas a casa: arranca en el plano final del estallido (ENLACE), entra en el remolino, tiempo bala y se abre
+  // a una oblicua que orbita mientras se monta la casa; su último plano es el primero de los montones comparativos
+  function camTransf(u, tau) { const aE = Math.atan2(CONS.camFin[2], CONS.camFin[0]) + ENLACE.giro, ph = aE + 0.32 * tau, kIn = ease(rango(u, 0, 0.16)), kOut = ease(rango(u, 0.46, 0.7)), kFin = ease(rango(u, 0.7, 1));
+    const rC = lerp(lerp(lerp(ENLACE.r, 7, kIn), 19, kOut), 25, kFin), yC = lerp(lerp(lerp(ENLACE.h - E.yT, 3.6 + Math.sin(tau * 0.5) * 0.8, kIn), 10.5, kOut), 8.2, kFin), la = ph + 1.05 * (1 - kOut) * kIn;
+    const tgt = [lerp(E.cx + Math.cos(la) * 10 * kIn, E.cx, kOut), E.yT + lerp(lerp(ENLACE.y - E.yT, 4.2, kIn), lerp(2.6, 3.2, kFin), kOut), lerp(E.cz + Math.sin(la) * 10 * kIn, E.cz, kOut)];
+    return [E.cx + Math.cos(ph) * rC, E.yT + yC, E.cz + Math.sin(ph) * rC, tgt[0], tgt[1], tgt[2]]; }
   function casaCompleta(D, x, y, z) { restaurar(D); D.raiz.visible = true; D.raiz.position.set(x, y, z); D.ctx.setTiempo(1e12); }
   function actualizar(t, dt) {
     const C = capituloDe(t), u = (t - C.a) / C.d, Tg = t;
@@ -569,7 +574,7 @@
     $('#hx').style.display = (C.id === 'apertura' && u >= 0.8) || ['escala', 'transformacion', 'cierre'].includes(C.id) ? 'none' : 'block'; $('#kpis').style.display = $('#hx').style.display === 'none' ? 'none' : '';
     meta(C); puntosSet([]); document.body.classList.toggle('cine', C.id === 'apertura');
     let amb, pp = { umbral: 1.0 }, rs = 22; kpisSet(null); fundMod = 0;
-    suelo.visible = true;
+    suelo.visible = !['territorio', 'cierre'].includes(C.id); // en el final el relieve ya es el suelo (antes, dos capas a 5 cm parpadeaban)
     const yN = yTer(NAT()) - 0.002;
     suelo.material = C.id === 'apertura' ? SUELOS.noche : ['escala', 'transformacion', 'banco', 'metamorfosis', 'territorio', 'cierre', 'plaex'].includes(C.id) ? SUELOS.cesped : ['obra', 'cgm', 'tablero', 'islab'].includes(C.id) ? SUELOS.tierra : SUELOS.taller;
     suelo.position.y = ['obra', 'apertura', 'escala', 'transformacion', 'banco', 'metamorfosis'].includes(C.id) ? yN : ['territorio', 'cierre'].includes(C.id) ? -0.01 : modulo ? -0.24 : -0.002;
@@ -581,35 +586,33 @@
         // CC 4.1 · enlace con el capítulo 2: el remolino forma la Natura (la misma casa del capítulo 2), que se solidifica pieza a pieza
         // donde llegan las escamas; la plaza se hunde bajo un prado que crece, la luz se queda en el amanecer y la cámara termina donde
         // empieza el capítulo 2
-        const v = (u - 0.8) / 0.2, u2 = 0.38 + v * 0.62; amb = ambiente('alba', 'alba', 0); CONS.explotar(v, Tg, noche, SUELOS.cesped); if (v > 0.55) suelo.material = SUELOS.cesped; particulas('apertura', v, Tg); titulo(u2); rs = 24;
-        const D = NAT(), kC = rango(v, 0.68, 0.97); if (kC > 0) { D.raiz.visible = true; D.raiz.position.set(0, 0, 0); construir(D, D.tmax * sm(kC) + (kC >= 1 ? D.tmax : 0), 2.4); }
+        // CC 4.2 · el estallido no forma aún la casa: el residuo sale disparado y queda suspendido a cámara lenta (los restos de escama y
+        // los objetos: sillas, botellas, briks, bolsas, cajas); el capítulo siguiente es el efecto matrix sobre esa misma nube
+        const v = (u - 0.8) / 0.2, u2 = 0.38 + v * 0.66, cE = relojEstallido(v); amb = ambiente('alba', 'alba', 0); CONS.explotar(v, Tg, noche, SUELOS.cesped); if (v > 0.55) suelo.material = SUELOS.cesped; particulas('estallido', v, cE); E.suspension(v, cE); titulo(u2); rs = 30;
         PRADO.visible = v > 0.6; PRADO.position.set(E.cx, E.yT, E.cz); PRADO.scale.set(1, Math.max(0.001, sm(rango(v, 0.6, 0.97))), 1);
         const cf = CONS.camFin, a0 = Math.atan2(cf[2], cf[0]), r0 = Math.hypot(cf[0], cf[2]), kA = ease(rango(v, 0.05, 0.4)), kB = ease(rango(v, 0.4, 1)), r = lerp(lerp(r0, r0 + 11, kA), ENLACE.r, kB), h = lerp(lerp(cf[1], cf[1] + 6, kA), ENLACE.h, kB);
-        orbita({ x: lerp(0, E.cx, kB), z: lerp(0, E.cz, kB) }, r, a0 + v * ENLACE.giro, h, lerp(lerp(3.2, 6.5, kA), ENLACE.y, kB)); lower('', ''); pp.umbral = 0.85; }
+        orbita({ x: lerp(0, E.cx, kB), z: lerp(0, E.cz, kB) }, r, a0 + v * ENLACE.giro, h, lerp(lerp(3.2, 6.5, kA), ENLACE.y, kB)); lower('', ''); pp.umbral = lerp(0.85, 1, kB); }
     } else if (C.id === 'escala') {
-      amb = u < 0.27 ? ambiente('alba', 'dia', sm(u * 3)) : ambiente('dia', 'oro', sm(rango(u, 0.27, 0.36))); const D = NAT(), cifra = E.cifras; casaCompleta(D, 0, 0, 0);
-      E.g.visible = true; PRADO.visible = true; PRADO.position.set(E.cx, E.yT, E.cz); E.sillas(rango(u, 0.02, 0.28)); E.hundirSillas(rango(u, 0.27, 0.34));
-      const kB = rango(u, 0.29, 0.53), kP = rango(u, 0.55, 0.78), hunde = sm(rango(u, 0.82, 0.93));
+      // CC 4.2 · después del montaje: montones comparativos (botellas, vasos) y fardos; uo = reloj del guion anterior (sin las sillas)
+      const uo = 0.27 + u * 0.73; amb = ambiente('dia', 'oro', sm(rango(uo, 0.27, 0.4))); const D = NAT(), cifra = E.cifras; casaCompleta(D, 0, 0, 0);
+      E.g.visible = true; PRADO.visible = true; PRADO.position.set(E.cx, E.yT, E.cz); PRADO.scale.set(1, 1, 1); E.sillas(0); E.hundirSillas(1);
+      const kB = rango(uo, 0.29, 0.53), kP = rango(uo, 0.55, 0.78), hunde = sm(rango(uo, 0.82, 0.93));
       E.crecer(E.MB, kB * 1, Tg); E.crecer(E.MP, kP, Tg); E.MB.position.y = E.yT - hunde * E.MB.userData.h * 1.15; E.MP.position.y = E.yT - hunde * E.MP.userData.h * 1.15; E.MB.visible = E.MB.visible && hunde < 0.99; E.MP.visible = E.MP.visible && hunde < 0.99;
       const lluv = (L, Mn, r, on) => { L.visible = on; if (!on) return; const p = Mn.position; L.pintar(Tg, { origen: [p.x - r * 0.9, E.yT + 15, p.z + r * 1.9], caja: [r * 1.4, 2, r * 0.95], vel: [0, -5, 0], disp: [0.8, 0.8, 0.8], g: -9.81, vidaA: 2.2, vidaB: 3.0, tope: E.yT + 0.06, escala: 1, giro: 8 }); };
-      lluv(E.lluviaB, E.MB, E.MB.userData.r, u > 0.3 && u < 0.54); lluv(E.lluviaP, E.MP, E.MP.userData.r, u > 0.56 && u < 0.79); E.apilar(rango(u, 0.8, 0.97));
+      lluv(E.lluviaB, E.MB, E.MB.userData.r, uo > 0.3 && uo < 0.54); lluv(E.lluviaP, E.MP, E.MP.userData.r, uo > 0.56 && uo < 0.79); E.apilar(rango(uo, 0.8, 0.97));
       const c = new T.Vector3(E.cx, E.yT, E.cz), mb = E.MB.position, mp = E.MP.position;
-      const rb = E.MB.userData.r, rp = E.MP.userData.r, aF = Math.atan2(CONS.camFin[2], CONS.camFin[0]) + ENLACE.giro; // primer plano = último del capítulo 1
-      camino([[0, Math.cos(aF) * ENLACE.r, ENLACE.h - E.yT, Math.sin(aF) * ENLACE.r, 0, ENLACE.y - E.yT, 0], [0.07, Math.cos(aF + 0.25) * 30, 4.2, Math.sin(aF + 0.25) * 30, 1, 1.8, 0], [0.16, -30, 3.2, 24, 2, 1.6, 0], [0.29, -10, 12, 44, 8, 3, -2], [0.33, mb.x - rb * 2.1, 2.0, mb.z + rb * 1.7, mb.x, rb * 0.5, mb.z], [0.42, mb.x + rb * 0.3, 2.6, mb.z + rb * 2.4, mb.x, rb * 0.55, mb.z], [0.5, mb.x + rb * 2.0, 8, mb.z + rb * 2.7, mb.x - rb * 0.4, rb * 0.5, mb.z], [0.53, 0, 20, 74, 0, 4, 0], [0.59, mp.x + rp * 2.1, 2.0, mp.z + rp * 1.7, mp.x, rp * 0.5, mp.z], [0.68, mp.x - rp * 0.3, 2.6, mp.z + rp * 2.4, mp.x, rp * 0.55, mp.z], [0.76, mp.x - rp * 2.0, 8, mp.z + rp * 2.7, mp.x + rp * 0.4, rp * 0.5, mp.z], [0.82, 26, 30, 56, 0, 2, 8], [1, 34, 26, 48, 0, 2, 9]], u, c);
-      rs = u < 0.3 ? 40 : 60;
-      if (u < 0.3) ESC(f(cifra.sillas), `sillas monobloque de ${f(OB.UNIDAD.silla.g / 1000, 1)} kg ◇ · las ${f(cifra.kg / 1000, 1)} t de plástico que desvía la casa Natura, una a una, esparcidas sobre ${f(Math.PI * E.RS * E.RS / 10000, 1)} ha`);
-      else if (u < 0.55) ESC(f(cifra.botellas / 1e6, 1) + ' millones', `de botellas de PET de 1,5 L (${OB.UNIDAD.botella.g} g ◇) · sueltas ocupan ${f(cifra.vBot, 0)} m³ (${OB.DENSIDAD.botella} kg/m³ ◇): un montón de ${f(2 * E.MB.userData.r, 0)} m de diámetro y ${f(E.MB.userData.h, 1)} m de alto`);
-      else if (u < 0.8) ESC(f(cifra.vasos / 1e6, 1) + ' millones', `de vasos desechables de 400 ml (${f(OB.UNIDAD.vaso.g, 0)} g ◇) · ${f(cifra.vVas, 0)} m³ sueltos (${OB.DENSIDAD.vaso} kg/m³ ◇) · en superficie se ven ${f(16000)}, debajo están todos`);
+      const rb = E.MB.userData.r, rp = E.MP.userData.r, cT = camTransf(1, relojMatrix(1, CAP.find(q => q.id === 'transformacion').d)); // primer plano = último del montaje
+      camino([[0.27, cT[0] - c.x, cT[1] - c.y, cT[2] - c.z, cT[3] - c.x, cT[4] - c.y, cT[5] - c.z], [0.3, -10, 12, 44, 8, 3, -2], [0.33, mb.x - rb * 2.1, 2.0, mb.z + rb * 1.7, mb.x, rb * 0.5, mb.z], [0.42, mb.x + rb * 0.3, 2.6, mb.z + rb * 2.4, mb.x, rb * 0.55, mb.z], [0.5, mb.x + rb * 2.0, 8, mb.z + rb * 2.7, mb.x - rb * 0.4, rb * 0.5, mb.z], [0.53, 0, 20, 74, 0, 4, 0], [0.59, mp.x + rp * 2.1, 2.0, mp.z + rp * 1.7, mp.x, rp * 0.5, mp.z], [0.68, mp.x - rp * 0.3, 2.6, mp.z + rp * 2.4, mp.x, rp * 0.55, mp.z], [0.76, mp.x - rp * 2.0, 8, mp.z + rp * 2.7, mp.x + rp * 0.4, rp * 0.5, mp.z], [0.82, 26, 30, 56, 0, 2, 8], [1, 34, 26, 48, 0, 2, 9]], uo, c);
+      rs = uo < 0.3 ? 40 : 60;
+      if (uo < 0.55) ESC(f(cifra.botellas / 1e6, 1) + ' millones', `de botellas de PET de 1,5 L (${OB.UNIDAD.botella.g} g ◇) · sueltas ocupan ${f(cifra.vBot, 0)} m³ (${OB.DENSIDAD.botella} kg/m³ ◇): un montón de ${f(2 * E.MB.userData.r, 0)} m de diámetro y ${f(E.MB.userData.h, 1)} m de alto`);
+      else if (uo < 0.8) ESC(f(cifra.vasos / 1e6, 1) + ' millones', `de vasos desechables de 400 ml (${f(OB.UNIDAD.vaso.g, 0)} g ◇) · ${f(cifra.vVas, 0)} m³ sueltos (${OB.DENSIDAD.vaso} kg/m³ ◇) · en superficie se ven ${f(16000)}, debajo están todos`);
       else ESC(f(cifra.balas), `balas prensadas de ${f(cifra.masaBala, 0)} kg (${OB.DENSIDAD.bala} kg/m³ ◇) · ${f(cifra.vBala, 0)} m³, un cubo de ${f(E.ladoBloque, 1)} m de lado: la misma masa, ya lista para triturar`);
       lower('Capítulo 2 · La casa en residuo', 'Una vivienda, a escala real', 'Misma masa, distinto objeto: lo que la casa Natura traducida saca del vertedero, convertido en cosas que conocemos. Masas unitarias del comparador de la plataforma.', 'hip');
     } else if (C.id === 'transformacion') {
-      amb = ambiente('oro', 'oro', 0); PRADO.visible = true; PRADO.position.set(E.cx, E.yT, E.cz); const D = NAT(), tau = relojMatrix(u, C.d), k = E.transformar(u, tau); restaurar(D); D.raiz.visible = k > 0.001; D.raiz.position.set(0, 0, 0); D.ctx.setTiempo(k * D.tmax);
-      // cámara dentro del remolino: las cosas pasan por delante y por detrás (tiempo bala entre u 0,2 y 0,42)
-      // CC 4.0: al salir del tiempo bala la cámara no sube a cenital; se abre a una oblicua de 20–30° que orbita y ve las escamas entrar en los muros
-      const ph = -0.32 * tau - 0.6, kIn = ease(rango(u, 0, 0.16)), kOut = ease(rango(u, 0.46, 0.7)), kFin = ease(rango(u, 0.7, 1));
-      const rC = lerp(lerp(lerp(38, 7, kIn), 19, kOut), 25, kFin), yC = lerp(lerp(lerp(14, 3.6 + Math.sin(tau * 0.5) * 0.8, kIn), 10.5, kOut), 8.2, kFin);
-      deseo.p.set(E.cx + Math.cos(ph) * rC, E.yT + yC, E.cz + Math.sin(ph) * rC);
-      const la = ph - 1.05 * (1 - kOut); deseo.o.set(lerp(E.cx + Math.cos(la) * 10, E.cx, kOut), E.yT + lerp(4.2, lerp(2.6, 3.2, kFin), kOut), lerp(E.cz + Math.sin(la) * 10, E.cz, kOut)); rs = 40; pilas(u);
+      // CC 4.2 · efecto matrix sobre los restos suspendidos del estallido, trituración en el vórtice y montaje de la casa con la escama
+      amb = ambiente('alba', 'dia', sm(rango(u, 0.15, 0.95))); PRADO.visible = true; PRADO.position.set(E.cx, E.yT, E.cz); PRADO.scale.set(1, 1, 1); suelo.material = SUELOS.cesped;
+      const D = NAT(), tau = relojMatrix(u, C.d), cM = TEST + tau, k = E.transformar(u, cM); particulas('matrix', u, cM); D.raiz.visible = k > 0.001; D.raiz.position.set(0, 0, 0); construir(D, D.tmax * k + (k >= 1 ? D.tmax : 0), 2.4);
+      const cm = camTransf(u, tau); deseo.p.set(cm[0], cm[1], cm[2]); deseo.o.set(cm[3], cm[4], cm[5]); rs = 40; pilas(u);
       lower('Capítulo 3 · De cosas a casa', u < 0.35 ? 'Sillas, botellas, briks, bolsas, cajas' : u < 0.65 ? 'Triturado en escama' : 'Escama que vuelve a ser casa', u < 0.35 ? 'Objetos de un solo uso y de corta vida, recogidos y clasificados por corriente.' : u < 0.65 ? 'La escama limpia es la materia prima del tablero PLASTICPeople y del bloque PLAEX.' : 'Tablero, bloque, perfil y aislamiento: la envolvente se monta con lo que era residuo.', u < 0.65 ? 'hip' : 'doc');
     } else if (modulo) {
       const Mo = MOD[C.id]; maquetaMod(Mo, false); Mo.g.position.set(0, 0, 0); Mo.g.scale.setScalar(1); Mo.g.rotation.set(0, 0, 0); const r = Mo.actualizar(u, Tg, noche); amb = ambiente(r.amb[0], r.amb[1], r.amb[2]); camino(r.K, r.uK != null ? r.uK : u); rs = r.rs; hudMod(r.h);
@@ -660,7 +663,7 @@
     if (!['sistema', 'obra', 'banco', 'metamorfosis'].includes(C.id) && !modulo) panel('', '');
     sombra(deseo.o, rs, amb.sd);
     // fundido entre capítulos
-    const dIn = t - C.a, dOut = C.b - t, enlace = (C.id === 'apertura' && dOut < 0.6) || (C.id === 'escala' && dIn < 0.7); // capítulo 1 → 2: plano continuo, sin fundido
+    const dIn = t - C.a, dOut = C.b - t, enlace = (C.id === 'apertura' && dOut < 0.6) || (C.id === 'transformacion') || (C.id === 'escala' && dIn < 0.7); // acto I: estallido → matrix y montaje → comparativos, plano continuo, sin fundidos
     const fund = enlace ? 0 : Math.max(fundMod, Math.max(dIn < 0.7 ? 1 - dIn / 0.7 : 0, dOut < 0.6 ? 1 - dOut / 0.6 : 0) * (C.i === 0 && dIn < 0.7 ? 1 : 0.85));
     return { amb, pp, fund };
   }
@@ -795,7 +798,7 @@
     AERO.out.forEach(a => { a.rotor.rotation.z = Tg * 0.9 + a.fase; a.luz.visible = (Math.floor(Tg * 1.2 + a.fase) % 2) === 0; });
     // instalaciones en maqueta horneada: una malla por material (se hace una vez, la primera vez que se entra)
     // CC 4.0 · hub integral: gestor y fábricas juntos, a 1:2, con la misma disposición que en su capítulo (las fábricas son las maquetas del hub)
-    const colocaT = (k, B) => { const p = FIN.NODOS[k]; B.scale.setScalar(0.5); B.position.set(p.x, 0.02, p.z); B.rotation.y = 0; };
+    const colocaT = (k, B) => { const p = FIN.NODOS[k]; B.scale.setScalar(0.5); B.position.set(p.x, 0.24, p.z); B.rotation.y = 0; }; /* la solera de la maqueta queda por encima del patio y de las calles */
     if (!FIN.maq) { FIN.maq = {}; ['cgm', 'tablero', 'plaex', 'islab'].forEach(k => { let B; if (k === 'cgm') { const Mo = MOD.cgm; maquetaMod(Mo, true, 0.66, Tg); Mo.g.position.set(0, 0, 0); Mo.g.scale.setScalar(1); Mo.g.rotation.set(0, 0, 0); B = TR.hornearMaqueta(Mo); escena.add(B); Mo.g.visible = false; } else B = HUBM[k];
       colocaT(k, B); FIN.maq[k] = B; B.updateMatrixWorld(true); TERR.sitio(new T.Box3().setFromObject(B)); }); }
     Object.entries(FIN.maq).forEach(([k, B]) => { colocaT(k, B); B.visible = true; }); TERR.pintar(u, Tg, noche);
@@ -839,6 +842,9 @@
 
   // ---------- bucle, navegación y sonido ----------
   let t = 0, vel = 1, play = false, arrancado = false, ultimo = performance.now(), saltar = true;
+  // CC 4.2 · plano cercano según la distancia al objetivo: en los planos lejanos (territorio, hub aéreo) el búfer de profundidad gana
+  // precisión y las capas de suelo casi coplanarias dejan de parpadear; en los planos cercanos sigue a 0,1 m
+  function cercaCam(obj) { const n = cl(cam.position.distanceTo(obj) * 0.008, 0.1, 2.5); if (Math.abs(cam.near - n) > 0.01) { cam.near = n; cam.updateProjectionMatrix(); } }
   function tam() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); post.tam(w, h, PR); R.setPixelRatio(PR); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   addEventListener('resize', tam); tam();
   function cuadro(now) {
@@ -848,6 +854,7 @@
     const r = actualizar(t, dt);
     if (!libre) { const k = saltar ? 1 : 1 - Math.exp(-dt * 2.6); camPos.lerp(deseo.p, k); camObj.lerp(deseo.o, k); cam.position.copy(camPos); cam.lookAt(camObj); saltar = false; }
     else controles.update();
+    cercaCam(libre ? controles.target : camObj);
     post.render(escena, cam, { umbral: r.pp.umbral, bloom: r.amb.bloom, exposicion: r.amb.exp, tiempo: now / 1000, fundido: r.fund, vineta: 0.24 });
     pista(); sonido(); puntosPintar();
   }
@@ -906,7 +913,7 @@
   window.TRAILER.arrancar = () => $('#bEmpezar').click();
   // diagnóstico: coste medio de un fotograma (guion + render + postproceso) en un instante del tráiler
   // diagnóstico: fotograma del instante tt (sin capas HTML) como imagen
-  window.TRAILER.foto = (tt, calidad = 0.85) => { ir(tt); const r = actualizar(t, 0.016); cam.position.copy(deseo.p); cam.lookAt(deseo.o); camPos.copy(deseo.p); camObj.copy(deseo.o);
+  window.TRAILER.foto = (tt, calidad = 0.85) => { ir(tt); const r = actualizar(t, 0.016); cam.position.copy(deseo.p); cam.lookAt(deseo.o); camPos.copy(deseo.p); camObj.copy(deseo.o); cercaCam(camObj);
     R.info.autoReset = false; R.info.reset(); post.render(escena, cam, { umbral: r.pp.umbral, bloom: r.amb.bloom, exposicion: r.amb.exp, tiempo: 1, fundido: 0, vineta: 0.34 }); infoR = { tri: R.info.render.triangles, llamadas: R.info.render.calls }; R.info.autoReset = true; return lienzo.toDataURL('image/jpeg', calidad); };
   let infoR = null; window.TRAILER._info = () => infoR;
   window.TRAILER._act = (tt) => actualizar(tt, 0.016); // diagnóstico: solo el guion (CPU)

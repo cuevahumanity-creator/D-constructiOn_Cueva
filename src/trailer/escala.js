@@ -86,26 +86,36 @@
         const r0 = p.rot || 0, c = Math.cos(r0), s = Math.sin(r0); tx[i * 3] = p.x + lx * c + lz * s - cx; tx[i * 3 + 1] = p.y + ly; tx[i * 3 + 2] = p.z - lx * s + lz * c - cz; } }
     TF.position.set(cx, 0, cz);
     const sf = new Float32Array(NF * 6); for (let i = 0; i < sf.length; i++) sf[i] = R();
-    // remolino: objetos que orbitan alrededor de una trituradora virtual en el centro, bajan al vórtice y salen como escamas
-    function transformar(u, t) {
-      TF.visible = true; let base = 0;
-      objs.forEach((O, ti) => { for (let i = 0; i < O.n; i++) { const o = i * 8, s = O.s, fase = s[o] * 0.25, kIn = sm(rango(u, 0.0 + fase * 0.3, 0.2 + fase * 0.3)), kOut = rango(u, 0.25 + fase, 0.42 + fase);
-          const a = s[o + 1] * 6.283 + t * (0.35 + s[o + 2] * 0.45), rr = lerp(2.2 + Math.pow(s[o + 3], 0.8) * 24, 1.5 + s[o + 3] * 2, kOut), y = lerp(1.2 + s[o + 4] * 11, 2 + s[o + 4] * 6, kIn) - kOut * 3;
-          const x0 = (s[o + 5] - 0.5) * 120, z0 = (s[o + 6] - 0.5) * 120; let x = Math.cos(a) * rr, z = Math.sin(a) * rr; x = lerp(x0, x, kIn); z = lerp(z0, z, kIn);
-          dummy.position.set(x, lerp(yT + 0.3, y, kIn), z); dummy.rotation.set(t * (1 + s[o + 7]) * kIn + s[o + 2] * 6, t * 0.7 + s[o + 3] * 6, s[o + 4] * 6 * kIn);
+    // CC 4.2 · los objetos salen del estallido del montón y quedan en suspensión por todas partes (nube de restos); el efecto matrix
+    // recorre esa nube y la tritura en el vórtice; las escamas que salen construyen la casa. reloj c: tiempo «vivido» (se ralentiza)
+    const nube = (s, o, c, out) => { const a = s[o + 1] * 6.283 + c * (0.18 + s[o + 2] * 0.24) * (s[o + 6] > 0.5 ? 1 : -1), rr = 2.6 + Math.pow(s[o + 3], 0.75) * 25, y = 1.0 + s[o + 4] * 14 + Math.sin(c * 0.45 + s[o + 5] * 6) * 0.5;
+      out[0] = Math.cos(a) * rr; out[1] = y; out[2] = Math.sin(a) * rr; return out; };
+    const Pn = [0, 0, 0];
+    function suspension(v, c) { // v: avance del estallido (0..1)
+      TF.visible = true; escamas.visible = false;
+      objs.forEach(O => { for (let i = 0; i < O.n; i++) { const o = i * 8, s = O.s, e = 0.08 + s[o] * 0.32, k = cl((v - e) / 0.32), ke = 1 - (1 - k) * (1 - k) * (1 - k);
+          nube(s, o, c, Pn); const lx = -cx + Math.cos(s[o + 7] * 6.283) * 3.5 * s[o + 5], lz = -cz + Math.sin(s[o + 7] * 6.283) * 3.5 * s[o + 5];
+          dummy.position.set(lerp(lx, Pn[0], ke), lerp(yT + 0.8, Pn[1], ke) + Math.sin(k * Math.PI) * (3 + s[o + 4] * 5), lerp(lz, Pn[2], ke));
+          const sp = c * (0.8 + s[o + 7]) + s[o + 2] * 6; dummy.rotation.set(sp, sp * 0.7 + s[o + 3] * 6, s[o + 4] * 6); dummy.scale.setScalar(v > e ? 1 : 0.0001); dummy.updateMatrix(); O.im.setMatrixAt(i, dummy.matrix); }
+        O.im.instanceMatrix.needsUpdate = true; }); }
+    function transformar(u, c) {
+      TF.visible = true; escamas.visible = true;
+      objs.forEach(O => { for (let i = 0; i < O.n; i++) { const o = i * 8, s = O.s, fase = s[o] * 0.25, kOut = rango(u, 0.25 + fase, 0.42 + fase);
+          nube(s, o, c, Pn); const a = Math.atan2(Pn[2], Pn[0]), rr = lerp(Math.hypot(Pn[0], Pn[2]), 1.5 + s[o + 3] * 2, sm(kOut)), y = Pn[1] - kOut * 3;
+          dummy.position.set(Math.cos(a) * rr, y, Math.sin(a) * rr); const sp = c * (0.8 + s[o + 7]) + s[o + 2] * 6; dummy.rotation.set(sp, sp * 0.7 + s[o + 3] * 6, s[o + 4] * 6);
           dummy.scale.setScalar(kOut < 1 ? Math.max(0.0001, 1 - sm(kOut)) : 0.0001); dummy.updateMatrix(); O.im.setMatrixAt(i, dummy.matrix); }
-        O.im.instanceMatrix.needsUpdate = true; base += O.n; });
+        O.im.instanceMatrix.needsUpdate = true; });
       // escamas: nacen en el vórtice cuando su objeto se tritura y vuelan a la superficie de la casa
       for (let i = 0; i < NF; i++) { const o = i * 6, nace = 0.3 + sf[o] * 0.28, kv = rango(u, nace, nace + 0.16), kc = sm(rango(u, nace + 0.1, nace + 0.38 + sf[o + 1] * 0.1));
-        const a = sf[o + 2] * 6.283 + t * (1.4 + sf[o + 3]), rr = 1 + sf[o + 4] * 3 + kv * 4, h = 1 + kv * (6 + sf[o + 5] * 8);
+        const a = sf[o + 2] * 6.283 + c * (1.4 + sf[o + 3]), rr = 1 + sf[o + 4] * 3 + kv * 4, h = 1 + kv * (6 + sf[o + 5] * 8);
         const vx = Math.cos(a) * rr, vz = Math.sin(a) * rr, arc = Math.sin(kc * Math.PI) * (3 + sf[o + 1] * 4);
         dummy.position.set(lerp(vx, tx[i * 3], kc), lerp(h, tx[i * 3 + 1], kc) + arc, lerp(vz, tx[i * 3 + 2], kc));
-        const sp = (1 - kc) * t * 3; dummy.rotation.set(sp + sf[o] * 6, sp * 0.7 + sf[o + 2] * 6, 0); dummy.scale.setScalar(kv > 0 ? 0.09 * (1 - 0.4 * kc) : 0.0001); dummy.updateMatrix(); escamas.setMatrixAt(i, dummy.matrix); }
+        const sp = (1 - kc) * c * 3; dummy.rotation.set(sp + sf[o] * 6, sp * 0.7 + sf[o + 2] * 6, 0); dummy.scale.setScalar(kv > 0 ? 0.09 * (1 - 0.4 * kc) : 0.0001); dummy.updateMatrix(); escamas.setMatrixAt(i, dummy.matrix); }
       escamas.instanceMatrix.needsUpdate = true;
-      return sm(rango(u, 0.62, 0.95)); // avance de la casa
+      return sm(rango(u, 0.6, 0.95)); // avance de la casa
     }
 
     function ocultar() { g.visible = false; TF.visible = false; }
-    return { g, TF, cifras, MB, MP, sillas, hundirSillas, crecer, apilar, balas, transformar, ocultar, lluviaB, lluviaP, centroBalas, rCasa, yT, cx, cz, RS, ladoBloque };
+    return { g, TF, cifras, MB, MP, sillas, hundirSillas, crecer, apilar, balas, transformar, suspension, ocultar, lluviaB, lluviaP, centroBalas, rCasa, yT, cx, cz, RS, ladoBloque };
   };
 })(window);
