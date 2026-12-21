@@ -64,8 +64,8 @@
     const carr = K.carretilla(0xf2b705); g.add(carr); const paletC = new T.InstancedMesh(geoB, MATS.plaex, 64); paletC.castShadow = true; g.add(paletC); const tabC = caja(1.2, 0.14, 1.0, Mt.madera, 0, 0, 0, g);
     // Brick&Panel: esquina que se monta en seco (bloques que bajan por la cola de milano) y panel que se encaja
     const BP = new T.Group(); BP.position.set(38, 0, -6); g.add(BP); caja(3.4, 0.2, 3.4, Mt.hormigon, 0.6, 0.1, 0.6, BP);
-    const muro = []; for (let c = 0; c < 10; c++) { const y = 0.2 + 0.0508 + c * 0.1016; for (let k = 0; k < 5; k++) { const x0 = -0.8 + (c % 2 ? 0.2032 : 0) + k * 0.4064; if (x0 > 1.4) continue; const m = new T.Mesh(geoB, c % 3 ? MATS.plaex : MATS.plaexC); m.position.set(x0 + 0.2032, y, -0.8); m.userData.y = y; m.castShadow = true; BP.add(m); muro.push(m); }
-      for (let k = 0; k < 4; k++) { const z0 = -0.8 + 0.1016 + (c % 2 ? 0 : 0.2032) + k * 0.4064; if (z0 > 1.3) continue; const m = new T.Mesh(geoB, c % 3 ? MATS.plaex : MATS.plaexC); m.rotation.y = Math.PI / 2; m.position.set(-0.9, y, z0 + 0.2032); m.userData.y = y; m.castShadow = true; BP.add(m); muro.push(m); } }
+    const muro = []; for (let c = 0; c < 10; c++) { const y = 0.2 + 0.0508 + c * 0.1016; for (let k = 0; k < 5; k++) { const x0 = -0.9016 + (c % 2 ? 0.2032 : 0) + k * 0.4064; if (x0 > 1.4) continue; /* CC 4.4: esquina trabada (ejes de ambos muros a −0,8): en pares pasa el muro x, en impares el z */ const m = new T.Mesh(geoB, c % 3 ? MATS.plaex : MATS.plaexC); m.position.set(x0 + 0.2032, y, -0.8); m.userData.y = y; m.castShadow = true; BP.add(m); muro.push(m); }
+      for (let k = 0; k < 4; k++) { const z0 = -0.9016 + (c % 2 ? 0 : 0.2032) + k * 0.4064; if (z0 > 1.3) continue; const m = new T.Mesh(geoB, c % 3 ? MATS.plaex : MATS.plaexC); m.rotation.y = Math.PI / 2; m.position.set(-0.8, y, z0 + 0.2032); m.userData.y = y; m.castShadow = true; BP.add(m); muro.push(m); } }
     const panelP = caja(2.2, 1.0, 0.03, K.mS(0xd8d2c4, { roughness: 0.75 }), 0.3, 0.72, -0.93, BP);
     const opBP = K.operario(0x56dce6); opBP.position.set(1.2, 0.2, 0.6); BP.add(opBP);
     // flujos y partículas

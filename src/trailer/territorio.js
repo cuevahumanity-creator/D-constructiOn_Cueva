@@ -93,7 +93,7 @@
     // CC 4.3 · puertas en el vallado donde entra una carretera; árboles y coches del patio fuera del paso de los camiones
     const enRuta = (x, z, m) => cerca.some(q => Math.hypot(x - q.x, z - q.z) < m), segRuta = (a, b, c, d, m) => cerca.some(q => { const vx = c - a, vz = d - b, L2 = vx * vx + vz * vz || 1, f = cl(((q.x - a) * vx + (q.z - b) * vz) / L2); return Math.hypot(q.x - a - vx * f, q.z - b - vz * f) < m; });
     const sitio = (box) => { const x0 = box.min.x - 8, x1 = box.max.x + 8, z0 = box.min.z - 8, z1 = box.max.z + 8, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, L = x1 - x0, W = z1 - z0;
-      const patio = new T.Mesh(new T.PlaneGeometry(L, W).rotateX(-Math.PI / 2), cemento); patio.position.set(cx, 0.1, cz); patio.receiveShadow = true; g.add(patio);
+      const patio = new T.Mesh(new T.PlaneGeometry(L, W).rotateX(-Math.PI / 2), cemento); patio.position.set(cx, 0.08 + sitios.length * 0.016, cz); /* CC 4.4: patios que se solapan, a cotas distintas (1,6 cm: sobre la carretera, 0,07, y bajo las maquetas) */ patio.receiveShadow = true; g.add(patio);
       const per = 2 * (L + W), np = Math.floor(per / 4), postes = new T.InstancedMesh(new T.BoxGeometry(0.12, 2.0, 0.12).translate(0, 1, 0), K.mS(0x6b7178, { metalness: 0.6, roughness: 0.4 }), np), malla = []; let k = 0;
       const borde = (s2) => { if (s2 < L) return [x0 + s2, z0]; s2 -= L; if (s2 < W) return [x1, z0 + s2]; s2 -= W; if (s2 < L) return [x1 - s2, z1]; s2 -= L; return [x0, z1 - s2]; };
       for (let i = 0; i < np; i++) { const [x, z] = borde(i * 4); dummy.position.set(x, 0, z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(enRuta(x, z, 5.5) ? 0.0001 : 1); dummy.updateMatrix(); postes.setMatrixAt(k++, dummy.matrix); } g.add(postes);

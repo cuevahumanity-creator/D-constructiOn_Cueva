@@ -57,13 +57,13 @@
     // CC 3.7: los montones se forman por lluvia real (K.montonLluvia): cada objeto cae, toca el talud y se queda; los primeros
     // quedan enterrados. Mismo volumen aparente y mismo talud que antes.
     // CC 4.0: forma natural (lóbulos de vertido, cresta redondeada, pie tendido) con el mismo volumen aparente del dato
-    const lluvioso = (V, lado, zC, geo, mat, pal, n, colorInt, semilla) => { const r = radioMonton(V), h = r * tan, gm = TR.kit.montonLluvia({ r, h, capas: [{ geo, mat, pal, n }], nucleo: colorInt, semilla, altura: 7.5, dk: 0.15, chorro: Math.max(1.4, r * 0.11), lluvia: 0.18, lobulos: 4 }); /* CC 4.3: vertido en chorro corto sobre la cresta (antes, nube de puntos a 20 m) */ gm.position.set(lado * (rCasa + gm.userData.r + 5), yT, zC); g.add(gm); gm.visible = false; return gm; };
+    const lluvioso = (V, lado, zC, geo, mat, pal, n, colorInt, semilla) => { const r = radioMonton(V), h = r * tan, gm = TR.kit.montonLluvia({ r, h, capas: [{ geo, mat, pal, n }], nucleo: colorInt, semilla, altura: 28, dk: 0.47, chorro: Math.max(1.2, r * 0.08), lluvia: 1, lobulos: 4 }); /* CC 4.4: llueve desde fuera de plano (28 m, caída libre ≈ 2,4 s) sobre todo el montón */ /* CC 4.3: vertido en chorro corto sobre la cresta (antes, nube de puntos a 20 m) */ gm.position.set(lado * (rCasa + gm.userData.r + 5), yT, zC); g.add(gm); gm.visible = false; return gm; };
     const MB = lluvioso(cifras.vBot, 1, -2, geoBot, M.pet, OB.PALETA.botella, 11000, 0x9fc6d6, 5);
     const MP = lluvioso(cifras.vVas, -1, 4, geoVas, M.vaso, OB.PALETA.vaso, 16000, 0xe2ddd3, 7);
     // lluvia de primer plano alrededor de la cámara: los objetos caen, rebotan y quedan en la hierba (la potencia está cerca)
-    const lluviaB = FX.emisor({ n: 2200, geo: geoBot, colores: OB.PALETA.botella.concat(['#2f7fd0', '#1f9e6a', '#e8e8e8']), rugosidad: 0.12, semilla: 41 }), lluviaP = FX.emisor({ n: 2400, geo: geoVas, colores: OB.PALETA.vaso, rugosidad: 0.3, semilla: 43 });
+    const lluviaB = FX.emisor({ n: 6500, geo: geoBot, colores: OB.PALETA.botella.concat(['#2f7fd0', '#1f9e6a', '#e8e8e8']), rugosidad: 0.12, semilla: 41 }), lluviaP = FX.emisor({ n: 6500, geo: geoVas, colores: OB.PALETA.vaso, rugosidad: 0.3, semilla: 43 });
     g.add(lluviaB, lluviaP);
-    function crecer(Mn, k, t) { Mn.visible = k > 0.001; if (Mn.visible) Mn.pintar(k, t || 0); }
+    function crecer(Mn, k, t) { Mn.visible = k > 0.001 - (Mn.userData.dk || 0); if (Mn.visible) Mn.pintar(k, t || 0); }
 
     // ---------- 3 · balas prensadas apiladas ----------
     const BX = 1.1, BY = 0.75, BZ = 0.95, nb = cifras.balas, filas = Math.ceil(Math.sqrt(nb / 7 * 1.6)), col = Math.ceil(nb / 7 / filas);
@@ -106,19 +106,19 @@
         O.im.instanceMatrix.needsUpdate = true; }); }
     function transformar(u, c, cams) {
       TF.visible = true; escamas.visible = true; camaras(cams); pintarMotas(c, 1 - sm(rango(u, 0.62, 0.9)));
-      objs.forEach(O => { for (let i = 0; i < O.n; i++) { const o = i * 8, s = O.s, fase = s[o] * 0.25, kOut = rango(u, 0.25 + fase, 0.42 + fase);
+      objs.forEach(O => { for (let i = 0; i < O.n; i++) { const o = i * 8, s = O.s, fase = s[o] * 0.22, kOut = rango(u, 0.17 + fase, 0.31 + fase); /* CC 4.4: la trituración arranca antes */
           nube(s, o, c, Pn); const a = Math.atan2(Pn[2], Pn[0]), rr = lerp(Math.hypot(Pn[0], Pn[2]), 1.5 + s[o + 3] * 2, sm(kOut)), y = Pn[1] - kOut * 3;
           aparta(Math.cos(a) * rr, y, Math.sin(a) * rr); const sp = c * (0.8 + s[o + 7]) + s[o + 2] * 6; dummy.rotation.set(sp, sp * 0.7 + s[o + 3] * 6, s[o + 4] * 6);
           dummy.scale.setScalar(kOut < 1 ? Math.max(0.0001, 1 - sm(kOut)) : 0.0001); dummy.updateMatrix(); O.im.setMatrixAt(i, dummy.matrix); }
         O.im.instanceMatrix.needsUpdate = true; });
       // escamas: nacen en el vórtice cuando su objeto se tritura y vuelan a la superficie de la casa
-      for (let i = 0; i < NF; i++) { const o = i * 6, nace = 0.3 + sf[o] * 0.28, kv = rango(u, nace, nace + 0.16), kc = sm(rango(u, nace + 0.1, nace + 0.38 + sf[o + 1] * 0.1));
+      for (let i = 0; i < NF; i++) { const o = i * 6, nace = 0.22 + sf[o] * 0.26, kv = rango(u, nace, nace + 0.14), kc = sm(rango(u, nace + 0.08, nace + 0.34 + sf[o + 1] * 0.1));
         const a = sf[o + 2] * 6.283 + c * (1.4 + sf[o + 3]), rr = 1 + sf[o + 4] * 3 + kv * 4, h = 1 + kv * (6 + sf[o + 5] * 8);
         const vx = Math.cos(a) * rr, vz = Math.sin(a) * rr, arc = Math.sin(kc * Math.PI) * (3 + sf[o + 1] * 4);
         aparta(lerp(vx, tx[i * 3], kc), lerp(h, tx[i * 3 + 1], kc) + arc, lerp(vz, tx[i * 3 + 2], kc));
         const sp = (1 - kc) * c * 3; dummy.rotation.set(sp + sf[o] * 6, sp * 0.7 + sf[o + 2] * 6, 0); dummy.scale.setScalar(kv > 0 ? 0.09 * (1 - 0.4 * kc) : 0.0001); dummy.updateMatrix(); escamas.setMatrixAt(i, dummy.matrix); }
       escamas.instanceMatrix.needsUpdate = true;
-      return sm(rango(u, 0.6, 0.95)); // avance de la casa
+      return sm(rango(u, 0.52, 0.93)); // avance de la casa
     }
 
     function ocultar() { g.visible = false; TF.visible = false; }

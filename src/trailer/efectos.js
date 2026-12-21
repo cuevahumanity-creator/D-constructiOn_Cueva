@@ -100,22 +100,24 @@
     geo.setAttribute('aA', new T.InstancedBufferAttribute(A, 4)); geo.setAttribute('aB', new T.InstancedBufferAttribute(B, 4)); geo.setAttribute('aC', new T.InstancedBufferAttribute(C, 3)); geo.setAttribute('aCol', new T.InstancedBufferAttribute(col, 3));
     geo.instanceCount = n;
     const U = { uT: { value: 0 }, origen: { value: new T.Vector3() }, caja: { value: new T.Vector3(0.3, 0.1, 0.3) }, vel: { value: new T.Vector3(0, -1, 0) }, disp: { value: new T.Vector3(0.3, 0.3, 0.3) }, g: { value: -9.81 },
-      vidaA: { value: 1 }, vidaB: { value: 1.5 }, t0: { value: -1e9 }, t1: { value: 1e9 }, densidad: { value: 1 }, tope: { value: -1e9 }, yMin: { value: -1e9 }, giro: { value: 4 }, escala: { value: 0.03 }, vaiven: { value: 0 }, crece: { value: 0 } };
+      vidaA: { value: 1 }, vidaB: { value: 1.5 }, t0: { value: -1e9 }, t1: { value: 1e9 }, densidad: { value: 1 }, tope: { value: -1e9 }, yMin: { value: -1e9 }, giro: { value: 4 }, escala: { value: 0.03 }, vaiven: { value: 0 }, crece: { value: 0 }, fin: { value: 0 } };
     const mat = o.basico ? new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, side: T.DoubleSide, transparent: !!o.aditivo, blending: o.aditivo ? T.AdditiveBlending : T.NormalBlending, depthWrite: !o.aditivo })
       : new T.MeshStandardMaterial({ color: 0xffffff, roughness: o.rugosidad ?? 0.5, metalness: 0, side: T.DoubleSide, emissive: o.emisivo ? new T.Color(o.emisivo) : new T.Color(0) });
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
         attribute vec4 aA, aB; attribute vec3 aC, aCol; varying vec3 vCol;
-        uniform float uT, g, vidaA, vidaB, t0, t1, densidad, tope, yMin, giro, escala, vaiven, crece; uniform vec3 origen, caja, vel, disp;
+        uniform float uT, g, vidaA, vidaB, t0, t1, densidad, tope, yMin, giro, escala, vaiven, crece, fin; uniform vec3 origen, caja, vel, disp;
         mat3 rotEje(vec3 a, float t){ a = normalize(a); float c = cos(t), s = sin(t), k = 1.0 - c; return mat3(c + a.x*a.x*k, a.y*a.x*k + a.z*s, a.z*a.x*k - a.y*s, a.x*a.y*k - a.z*s, c + a.y*a.y*k, a.z*a.y*k + a.x*s, a.x*a.z*k + a.y*s, a.y*a.z*k - a.x*s, c + a.z*a.z*k); }
         void emisor(out vec3 pp, out mat3 rr, out float sc){ float L = mix(vidaA, vidaB, aA.y); float edad = mod(uT + aA.x * L, L); float tb = uT - edad;
           float on = step(t0, tb) * step(tb, t1) * step(aA.w, densidad);
           pp = origen + (aB.xyz - 0.5) * caja; vec3 vv = vel + (aC - 0.5) * disp;
-          pp += vv * edad + vec3(0.0, 0.5 * g, 0.0) * edad * edad; pp.x += sin(uT * 2.1 + aA.z * 6.283) * vaiven;
+          float qa = 0.5 * g, qd = vv.y * vv.y - 4.0 * qa * (pp.y - tope), tl = edad; if (qa < 0.0 && qd >= 0.0) tl = max(0.0, (-vv.y - sqrt(qd)) / (2.0 * qa));
+          float te = min(edad, tl); /* CC 4.4: al tocar el suelo (tope) se queda quieto: ni resbala ni sigue girando */
+          pp += vv * te + vec3(0.0, 0.5 * g, 0.0) * te * te; pp.x += sin(uT * 2.1 + aA.z * 6.283) * vaiven;
           pp.y = max(pp.y, tope); on *= step(yMin, pp.y);
-          rr = rotEje(aC - 0.5 + vec3(0.001), uT * giro * (0.5 + aB.w) + aA.z * 6.0);
-          sc = escala * on * (0.6 + 0.8 * aB.w) * (1.0 + crece * edad); }`)
+          rr = rotEje(aC - 0.5 + vec3(0.001), (tb + te) * giro * (0.5 + aB.w) + aA.z * 6.0);
+          sc = escala * on * (0.6 + 0.8 * aB.w) * (1.0 + crece * edad) * (fin > 0.0 ? smoothstep(L, L - fin, edad) : 1.0); }`)
         .replace('#include <beginnormal_vertex>', `vec3 ppN; mat3 rrN; float scN; emisor(ppN, rrN, scN);
           vec3 objectNormal = rrN * vec3(normal); vCol = aCol;
           #ifdef USE_TANGENT

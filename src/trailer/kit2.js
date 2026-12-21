@@ -51,10 +51,10 @@
     const vis = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 0.012, 18, 1, false, -Math.PI / 2.6, Math.PI / 1.3), mc); vis.position.set(0.02, 0.105, 0); vis.rotation.y = Math.PI / 2; cab.add(vis);
     caja(0.03, 0.025, 0.16, Dm.gafas, 0.09, 0.085, 0, cab).castShadow = false;
     // brazos (hombro → codo → mano con guante)
-    const brazo = (s) => { const h = new T.Group(); h.position.set(0, 0.5, s * 0.2); cad.add(h); cap(0.05, 0.2, Dm.camisa, 0, -0.15, 0, h, 8); const co = new T.Group(); co.position.y = -0.31; h.add(co);
+    const brazo = (s) => { const h = new T.Group(); h.position.set(0, 0.5, s * 0.2); cad.add(h); cap(0.05, 0.2, Dm.camisa, 0, -0.15, 0, h, 8); const hom = new T.Mesh(new T.SphereGeometry(0.064, 12, 8), Dm.camisa); hom.position.set(0, 0.0, -s * 0.012); h.add(hom); const co = new T.Group(); co.position.y = -0.31; h.add(co); co.add(new T.Mesh(new T.SphereGeometry(0.049, 10, 8), Dm.camisa)); /* CC 4.4: hombro y codo con rótula: el brazo no se abre al doblarse */
       cap(0.043, 0.2, Dm.camisa, 0, -0.13, 0, co, 8); const mano = new T.Mesh(new T.SphereGeometry(0.048, 8, 6), Dm.guante); mano.scale.set(0.8, 1.2, 0.6); mano.position.y = -0.3; mano.castShadow = true; co.add(mano); return { h, co }; };
     // piernas (cadera → rodilla → bota) con banda reflectante en la espinilla
-    const pierna = (s) => { const h = new T.Group(); h.position.set(0, 0, s * 0.09); cad.add(h); cap(0.068, 0.3, Dm.pantalon, 0, -0.22, 0, h, 8); const ro = new T.Group(); ro.position.y = -0.46; h.add(ro);
+    const pierna = (s) => { const h = new T.Group(); h.position.set(0, 0, s * 0.09); cad.add(h); cap(0.068, 0.3, Dm.pantalon, 0, -0.22, 0, h, 8); const ro = new T.Group(); ro.position.y = -0.46; h.add(ro); ro.add(new T.Mesh(new T.SphereGeometry(0.064, 12, 8), Dm.pantalon)); /* CC 4.4: rodilla: muslo y espinilla unidos en cualquier flexión */
       cap(0.056, 0.3, Dm.pantalon, 0, -0.2, 0, ro, 8); const b = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.025, 10, 1, true), Dm.refl); b.position.y = -0.22; ro.add(b);
       const bota = new T.Mesh(new T.CapsuleGeometry(0.055, 0.12, 3, 8), Dm.bota); bota.rotation.z = Math.PI / 2; bota.position.set(0.04, -0.42, 0); bota.scale.set(1, 1.1, 1.05); bota.castShadow = true; ro.add(bota); return { h, ro }; };
     const bI = brazo(1), bD = brazo(-1), pI = pierna(1), pD = pierna(-1);
@@ -168,8 +168,8 @@
     caja(3.4, 1.0, 2.4, amar, 0, 0.5, 0, torre); cil(1.1, 1.1, 0.25, Mt.oscuro, 0, 0.0, 0, torre, 24); caja(1.4, 1.2, 2.3, Mt.oscuro, -1.9, 0.6, 0, torre); for (let k = 0; k < 4; k++) caja(1.3, 0.24, 2.2, mS(0x2a2f35, { roughness: 0.5 }), -1.9, 1.25 + k * 0.26, 0, torre); // contrapeso por placas
     const cabT = new T.Group(); cabT.position.set(0.6, 1.0, 1.35); torre.add(cabT); caja(1.6, 1.4, 0.9, blanco, 0, 0.7, 0, cabT); caja(1.62, 0.9, 0.92, Mt.cristal, 0.1, 0.85, 0, cabT);
     const piv = new T.Group(); piv.position.set(-1.1, 1.6, 0); torre.add(piv);
-    // pluma de tres tramos (cajones con chaflán) que se anidan; el tramo 2 y 3 salen telescópicamente
-    const tramos = [[0.9, 0.85, amar], [0.74, 0.68, amar2], [0.58, 0.54, amar]].map(([h, w, m], i) => { const o = caja(1, h, w, m, 0, 0, 0, piv); o.userData.h = h; return o; });
+    // pluma de cuatro tramos (cajones) que se anidan; los tramos 2, 3 y 4 salen a la vez, cada uno solapa 0,6 m en el anterior (CC 4.4)
+    const tramos = [[0.9, 0.85, amar], [0.76, 0.7, amar2], [0.63, 0.58, amar], [0.5, 0.46, amar2]].map(([h, w, m], i) => { const o = caja(1, h, w, m, 0, 0, 0, piv); o.userData.h = h; return o; });
     const punta = new T.Group(); piv.add(punta); cil(0.28, 0.28, 0.62, Mt.oscuro, 0, -0.1, 0, punta, 16).rotation.x = Math.PI / 2;
     const cilE = cil(0.17, 0.17, 1, Mt.inox, 0, 0, 0, G, 10), cilE2 = cil(0.24, 0.24, 1, Mt.oscuro, 0, 0, 0, G, 10);
     const cables = [0, 1, 2, 3].map(() => { const c = cil(0.018, 0.018, 1, Dm.cable, 0, 0, 0, G, 5); c.castShadow = false; return c; });
@@ -189,15 +189,14 @@
     P.torre.rotation.y = Math.atan2(-(loc.z - locT.z), loc.x - locT.x); P.torre.updateMatrixWorld(true);
     const lp = P.torre.worldToLocal(tip.clone()), dh = Math.hypot(lp.x - P.piv.position.x, lp.z - P.piv.position.z), dv = lp.y - P.piv.position.y, L = Math.max(6, Math.hypot(dh, dv));
     P.piv.rotation.z = Math.atan2(dv, dh);
-    // tramos: el 1 fijo (6,5 m), el 2 y el 3 se reparten la extensión
-    const L1 = 6.5, ext = Math.max(0, L - L1 + 0.6), e2 = Math.min(ext, 5.6), e3 = Math.max(0, ext - e2);
-    [[L1, 0], [Math.min(6.2, 0.8 + e2), 0.4 + e2 - Math.min(6.2, 0.8 + e2) / 2 + Math.min(6.2, 0.8 + e2) / 2], [Math.min(6.2, 0.6 + e3 + 0.4), 0]].forEach(() => {});
+    // tramos: la base fija (6,5 m, hasta 6,1 m del pivote) y tres telescópicos de 6,4 m que se reparten la extensión por igual;
+    // cada uno sale como mucho 5,8 m (solape mínimo 0,6 m dentro del anterior): alcance máximo 23,5 m, la punta siempre en L
+    const L1 = 6.5, E0 = L1 - 0.4, LT = 6.4, ext = Math.max(0, L - E0), cada = Math.min(LT - 0.6, ext / 3);
     P.tramos[0].scale.x = L1; P.tramos[0].position.x = L1 / 2 - 0.4;
-    const l2 = 6.0; P.tramos[1].scale.x = l2; P.tramos[1].position.x = L1 - 0.4 - l2 + 0.3 + e2 + l2 / 2 - 0.0;
-    const l3 = 5.6; P.tramos[2].scale.x = l3; P.tramos[2].position.x = Math.max(P.tramos[1].position.x + l2 / 2 - l3 / 2 - 0.2, L - l3 / 2);
+    for (let i = 1; i <= 3; i++) { const fin = i === 3 ? Math.max(E0 + cada * 3, L) : E0 + cada * i; P.tramos[i].scale.x = LT; P.tramos[i].position.x = fin - LT / 2; }
     P.punta.position.set(L, 0, 0);
     // cilindro de elevación: de la torreta al primer tramo
-    const a = new T.Vector3(0.6, 0.4, 0).applyMatrix4(P.torre.matrixWorld), b = new T.Vector3(3.0, -0.45, 0).applyMatrix4(P.piv.matrixWorld);
+    const a = G.worldToLocal(new T.Vector3(0.6, 0.4, 0).applyMatrix4(P.torre.matrixWorld)), b = G.worldToLocal(new T.Vector3(3.0, -0.45, 0).applyMatrix4(P.piv.matrixWorld)); /* CC 4.4: los cilindros cuelgan de G: en sus coordenadas (antes quedaban desplazados, flotando) */
     _v.copy(a).lerp(b, 0.42); K.entre(P.cilE2, a, _v); K.entre(P.cilE, _v.clone().lerp(a, 0.1), b);
     const tipW = new T.Vector3(); P.punta.getWorldPosition(tipW); const tl = G.worldToLocal(tipW.clone()), gl = G.worldToLocal(hook.clone());
     P.cables.forEach((c, i) => { const dz = (i - 1.5) * 0.08; K.entre(c, new T.Vector3(tl.x, tl.y - 0.1, tl.z + dz), new T.Vector3(gl.x, gl.y + 0.6, gl.z + dz)); });
@@ -360,9 +359,9 @@
           dummy.position.set(lerp(x0, x1, te), lerp(ya, D[b + 2], te) + Math.abs(Math.sin(tau * Math.PI * 3)) * 0.35 * (1 - tau), lerp(z0, z1, te)); const rodar = te * dist / 0.18; dummy.rotation.set(D[b + 4] + rodar, D[b + 5], D[b + 6] + rodar * 0.3); dummy.scale.setScalar(1); } }
       dummy.updateMatrix(); C.im.setMatrixAt(i, dummy.matrix); };
     const buscar = (D, n, k) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (D[m * ST] < k) lo = m + 1; else hi = m; } return lo; };
-    g.pintar = (k, t) => { k = cl(k); const s = Math.max(0.0001, Math.cbrt(k)); nuc.scale.set(s, s, s); nuc.visible = k > 0.002; if (k === kPrev) return; const todo = kPrev < 0 || k < kPrev || k - kPrev > 0.12;
+    g.pintar = (k, t) => { k = Math.max(-dk, Math.min(1, k)); const s = Math.max(0.0001, Math.cbrt(Math.max(0, k))); nuc.scale.set(s, s, s); nuc.visible = k > 0.002; /* k < 0: preámbulo, los primeros ya caen */ if (k === kPrev) return; const todo = kPrev < 0 || k < kPrev || k - kPrev > 0.12;
       capas.forEach(C => { if (todo) { for (let i = 0; i < C.n; i++) poner(C, i, k); } else { const a = buscar(C.D, C.n, kPrev - 0.001), b = buscar(C.D, C.n, k + dk + 0.001); for (let i = a; i < Math.min(C.n, b); i++) poner(C, i, k); } C.im.instanceMatrix.needsUpdate = true; }); kPrev = k; };
-    g.altura = F.H; g.forma = F; g.userData = { r, h }; g.pintar(0, 0); return g;
+    g.altura = F.H; g.forma = F; g.userData = { r, h, dk }; g.pintar(0, 0); return g;
   };
 
   // ---------- textura de superficie iPath: hormigón con árido fino, estriado antideslizante, fibra de acero que asoma y canto ----------

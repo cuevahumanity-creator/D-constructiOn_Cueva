@@ -539,7 +539,7 @@
       // hub: vehículos entre naves
       HUB.pintar(TC, t);
       // patio
-      opsP.forEach((o, i) => { const fase = t * 0.35 + i * 2.1, r = 3.2; if (i === 0) { o.position.set(-33 + Math.cos(fase) * 0.6, 0, 6); o.rotation.y = -Math.PI / 2; o.pose(u > 0.24 && u < 0.36 ? 'senalar' : 'pie'); } else { const x = lerp(-8, 30, ((fase / 6.283) + i * 0.3) % 1); o.position.set(x, 0, -3.8 + i * 7.5); o.rotation.y = 0; o.pose('andar', t * 1.1 + i); } });
+      opsP.forEach((o, i) => { const fase = t * 0.35 + i * 2.1, r = 3.2; if (i === 0) { o.position.set(-33 + Math.cos(fase) * 0.6, 0, 6); o.rotation.y = -Math.PI / 2; o.pose(u > 0.24 && u < 0.36 ? 'senalar' : 'pie'); } else { const s2 = (t * 1.35 + i * 23) % 76, ida = s2 < 38, x = ida ? -8 + s2 : 30 - (s2 - 38); o.position.set(x, 0, -3.8 + i * 7.5); o.rotation.y = ida ? 0 : Math.PI; o.pose('andar', (t * 1.35 + i * 23) / 1.5); } /* CC 4.4: 1,35 m/s con zancada de 1,5 m (el pie no patina); va y vuelve en vez de saltar al origen */ });
       polvo.pintar(t, { origen: [0, 5, -4], caja: [80, 8, 24], vel: [0.05, 0.02, 0], disp: [0.05, 0.05, 0.05], g: 0, vidaA: 9, vidaB: 14, escala: 0.04, giro: 0.2 });
       // HUD
       const i = enRCD ? (TC < 37.5 ? 8 : 9) : enPalas ? 10 : enHub ? 11 : tramo(u); const kgT = kg; const fr7 = FRAC;

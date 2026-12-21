@@ -72,8 +72,45 @@
     // el faldón inclinado (My Way) como tégola; nada de aspecto plástico (la plataforma conserva su catálogo de tableros)
     ctx.mallas.forEach(im => { const ud = im.userData, z = ud.piezas && ud.piezas[0] ? (ud.piezas[0].zona || 'fachada') : '';
       if (ud.fam === 'pboard' && z === 'fachada') im.material = ACAB.enfoscado; else if (ud.fam === 'pboard' && z === 'zocalo') im.material = ACAB.piedra; else if (ud.tipo === 'FAL') im.material = ACAB.tegola; });
+    frenteForjado(ctx);
     const tmax = Math.max(...Object.values(cal));
     destino[clave] = { id, m, tr, d, an, plan, cal, bal, ctx, raiz, box, tmax, casa: an.casa };
+  }
+
+  // CC 4.4 · frente de forjado: donde el canto de la losa i-Slab (y su peto) queda a la vista entre la piel de la planta baja y la de
+  // la alta, una faja del mismo acabado de fachada lo cubre, enrasada con la piel (4 mm por fuera) y solapando 3 cm arriba y abajo,
+  // para leer la fachada continua. Se calcula con rayos horizontales desde fuera sobre las cajas de todas las piezas; aparece con la
+  // piel que la acompaña (sus tiempos de montaje). No cambia el despiece de la plataforma: es un remate del tráiler.
+  function frenteForjado(ctx) {
+    ctx.grupo.updateMatrixWorld(true); const cajas = [], M4 = new T.Matrix4(), bx = new T.Box3();
+    const IGN = new Set(['exterior', 'pala', 'union', 'escalera']), CUB = new Set(['pboard', 'carpinteria']);
+    ctx.mallas.forEach(im => { const ud = im.userData, g = im.geometry; if (IGN.has(ud.fam)) return; if (!g.boundingBox) g.computeBoundingBox();
+      for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, M4); bx.copy(g.boundingBox).applyMatrix4(M4); cajas.push({ a: bx.min.toArray(), b: bx.max.toArray(), fam: ud.fam, tipo: ud.tipo, mat: im.material, ts: ud.ts ? ud.ts[i] : 0 }); } });
+    ctx.grupo.children.forEach(o => { if (o.isInstancedMesh || !o.userData.fam || IGN.has(o.userData.fam)) return; bx.setFromObject(o); if (bx.isEmpty()) return; cajas.push({ a: bx.min.toArray(), b: bx.max.toArray(), fam: o.userData.fam, tipo: o.userData.tipo, mat: o.material, ts: o.userData.ts ? o.userData.ts[0] : 0 }); });
+    // niveles de forjado: losas i-Slab por encima de la planta baja
+    const niveles = []; cajas.filter(c => c.fam === 'islab' && c.a[1] > 1.2 && c.b[1] - c.a[1] < 0.5).forEach(c => { const n = niveles.find(n => Math.abs(n.y0 - c.a[1]) < 0.12); if (n) { n.y0 = Math.min(n.y0, c.a[1]); n.y1 = Math.max(n.y1, c.b[1]); n.ts = Math.min(n.ts, c.ts); } else niveles.push({ y0: c.a[1], y1: c.b[1], ts: c.ts }); });
+    if (!niveles.length) return;
+    const tot = new T.Box3(); cajas.forEach(c => tot.union(new T.Box3(new T.Vector3(...c.a), new T.Vector3(...c.b))));
+    // rayo horizontal en el eje ax (0 = x, 2 = z), sentido sg, por la línea (y, q) → primera caja tocada
+    const rayo = (L, ax, sg, y, q) => { const ot = 2 - ax; let best = null, bd = 1e9; for (const c of L) { if (y < c.a[1] || y > c.b[1] || q < c.a[ot] || q > c.b[ot]) continue; const d = sg > 0 ? c.a[ax] - tot.min.getComponent(ax) : tot.max.getComponent(ax) - c.b[ax]; if (d < bd) { bd = d; best = c; } } return best ? { c: best, d: bd } : null; };
+    const fajas = new Map(), PASO = 0.2, ESP = 0.03;
+    niveles.forEach(N => { const yA = N.y0 - 0.06, yB = N.y1 + 0.16, L = cajas.filter(c => c.b[1] >= yA - 0.4 && c.a[1] <= yB + 0.4);
+      [[0, 1], [0, -1], [2, 1], [2, -1]].forEach(([ax, sg]) => { const ot = 2 - ax, q0 = tot.min.getComponent(ot), q1 = tot.max.getComponent(ot); let tramo = null;
+        const cierra = () => { if (!tramo) return; const t = tramo; tramo = null; if (t.n < 2) return; const k = t.mat.uuid; if (!fajas.has(k)) fajas.set(k, { mat: t.mat, l: [] }); fajas.get(k).l.push(t); };
+        for (let q = q0 + PASO / 2; q < q1; q += PASO) {
+          // ¿canto a la vista? algún rayo de la franja del forjado da primero en algo que no es piel
+          let ex = null, ya = 1e9, yb = -1e9; for (let y = yA; y <= yB; y += 0.03) { const h = rayo(L, ax, sg, y, q); if (h && !CUB.has(h.c.fam) && h.c.fam !== 'carpinteria') { ex = ex ? Math.min(ex, h.d) : h.d; ya = Math.min(ya, y); yb = Math.max(yb, y); } }
+          let ok = false, d = 0, mat = ACAB.enfoscado, ts = N.ts;
+          if (ex != null) { const ar = rayo(L, ax, sg, N.y1 + 0.35, q), ab = rayo(L, ax, sg, N.y0 - 0.35, q), pie = [ar, ab].filter(h => h && CUB.has(h.c.fam) && h.d < ex + 0.6 && h.d > ex - 0.6);
+            if (pie.length) { ok = true; d = Math.min(...pie.map(h => h.d)) - 0.004; mat = pie[0].c.fam === 'pboard' ? pie[0].c.mat : ACAB.enfoscado; ts = Math.max(N.ts, pie[0].c.ts); } }
+          if (ok && tramo && Math.abs(tramo.d - d) < 0.05 && tramo.mat === mat) { tramo.n++; tramo.q1 = q + PASO / 2; tramo.ts = Math.max(tramo.ts, ts); tramo.ya = Math.min(tramo.ya, ya); tramo.yb = Math.max(tramo.yb, yb); }
+          else { cierra(); if (ok) tramo = { ax, sg, d, q0: q - PASO / 2, q1: q + PASO / 2, n: 1, mat, ts, ya: Math.min(ya, N.y0), yb: Math.max(yb, N.y1) }; } }
+        cierra(); }); });
+    fajas.forEach(({ mat, l }) => { l.sort((p, q) => p.ts - q.ts); const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mat, l.length), ts = new Float64Array(l.length);
+      l.forEach((t, i) => { const ot = 2 - t.ax, cara = t.sg > 0 ? tot.min.getComponent(t.ax) + t.d : tot.max.getComponent(t.ax) - t.d, cen = cara + t.sg * ESP / 2, lar = t.q1 - t.q0 + ESP * 2, alt = t.yb - t.ya + 0.06;
+        const p = [0, (t.ya + t.yb) / 2, 0], sc = [0, alt, 0]; p[t.ax] = cen; p[ot] = (t.q0 + t.q1) / 2; sc[t.ax] = ESP; sc[ot] = lar;
+        dummy.position.set(...p); dummy.rotation.set(0, 0, 0); dummy.scale.set(...sc); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); ts[i] = t.ts; });
+      im.castShadow = im.receiveShadow = true; Object.assign(im.userData, { ts, fam: 'pboard', tipo: 'FFO', piezas: [], base: im.instanceMatrix.array.slice(), toc: new Set() }); ctx.grupo.add(im); ctx.mallas.push(im); });
   }
 
   // ---------- partículas de residuo (capítulos 1 y 2) ----------
@@ -207,8 +244,8 @@
     const bl = []; const geoB = V.geoBloque(0.4064, 0.1016, 0.2032, 2);
     const HX0 = -0.3, HX1 = 0.45, HY0 = 0.4424, HY1 = 1.2552; // hueco de ventana (múltiplos de hilada)
     for (let c = 0; c < 14; c++) { const yb = 0.036 + c * 0.1016 + 0.0508;
-      for (let k = 0; k < 7; k++) { const x0 = -1.25 + 0.1016 + (c % 2 ? 0.2032 : 0) + k * 0.4064; if (x0 + 0.2 > 1.42) continue; if (yb > HY0 && yb < HY1 && x0 < HX1 && x0 + 0.4064 > HX0) continue; const m = new T.Mesh(geoB, c % 3 ? MATS.plaex : MATS.plaexC); m.position.set(x0 + 0.2032, yb, -1.25); m.castShadow = true; bl.push(m); }
-      for (let k = 0; k < 6; k++) { const z0 = -1.25 + 0.1016 + (c % 2 ? 0 : 0.2032) + k * 0.4064; if (z0 + 0.2 > 1.42) continue; const m = new T.Mesh(geoB, c % 3 ? MATS.plaex : MATS.plaexC); m.rotation.y = Math.PI / 2; m.position.set(-1.25, yb, z0 + 0.2032); m.castShadow = true; bl.push(m); } }
+      for (let k = 0; k < 7; k++) { const x0 = -1.25 - 0.1016 + (c % 2 ? 0.2032 : 0) + k * 0.4064; /* CC 4.4: esquina trabada: en hiladas pares el muro x pasa y el z le acomete; en impares, al revés (junta a media pieza) */ if (x0 + 0.2 > 1.42) continue; if (yb > HY0 && yb < HY1 && x0 < HX1 && x0 + 0.4064 > HX0) continue; const m = new T.Mesh(geoB, c % 3 ? MATS.plaex : MATS.plaexC); m.position.set(x0 + 0.2032, yb, -1.25); m.castShadow = true; bl.push(m); }
+      for (let k = 0; k < 7; k++) { const z0 = -1.25 - 0.1016 + (c % 2 ? 0 : 0.2032) + k * 0.4064; if (z0 + 0.2 > 1.42) continue; const m = new T.Mesh(geoB, c % 3 ? MATS.plaex : MATS.plaexC); m.rotation.y = Math.PI / 2; m.position.set(-1.25, yb, z0 + 0.2032); m.castShadow = true; bl.push(m); } }
     capa('Muro PLAEX', 'bloque A1 406 × 203 × 102 · hiladas en seco', bl, [0, 0, 0]);
     const conHueco = (zc, e, mat) => [[zc - e / 2 - 0.001, 0.04, HX0, 1.46], [HX1, 0.04, 1.45, 1.46], [HX0, 0.04, HX1, HY0], [HX0, HY1, HX1, 1.46]].map(([a, b, c2, d2]) => { const m = new T.Mesh(new T.BoxGeometry(c2 - a, d2 - b, e), mat); m.position.set((a + c2) / 2, (b + d2) / 2, zc); m.castShadow = true; return m; });
     const ais = conHueco(-1.43, 0.12, MATS.ais).concat([(() => { const m = new T.Mesh(new T.BoxGeometry(0.12, 1.42, 2.82), MATS.ais); m.position.set(-1.43, 0.75, 0.04); return m; })()]);
@@ -248,7 +285,7 @@
     const anillo = { An, anL, anB, yA, matIP, k: -1, pintar(k) { if (k === this.k) return; this.k = k; const n = An.length, idx = k * n; An.forEach((p, i) => { const fr = cl(idx - i), y = yA + (1 - sm(fr)) * 2.6, vis = fr > 0.001;
         dummy.position.set(p.x, y + 0.02 + 0.04, p.z); dummy.rotation.set(0, p.rot, 0); dummy.scale.set(vis ? p.l : 0.0001, 1, vis ? p.a : 0.0001); dummy.updateMatrix(); anL.setMatrixAt(i, dummy.matrix); dummy.position.y = y + 0.01; dummy.updateMatrix(); anB.setMatrixAt(i, dummy.matrix); });
       anL.instanceMatrix.needsUpdate = anB.instanceMatrix.needsUpdate = true; }, actual(k) { const n = An.length, i = Math.min(n - 1, Math.floor(k * n)); return { p: An[i], fr: k * n - i }; } };
-    const ops = [0, 1].map(i => { const o = V.operario(i ? 0xF59E0B : 0x56dce6); escena.add(o); o.visible = false; return o; });
+    const ops = [0, 1].map(i => { const o = TR.kit.operario(i ? 0xF59E0B : 0x56dce6); o.pose(i ? 'mando' : 'leer'); escena.add(o); o.visible = false; return o; }); /* CC 4.4: operario articulado del tráiler (antes, el esquemático de la plataforma) */
     const balizas = robots.map(r => { const l = new T.PointLight(0x56dce6, 0, 6, 2); r.add(l); l.position.set(0, 1.2, 0); return l; });
     // reparto: cada pieza de bloque va a la celda del anillo más cercana; si queda al alcance desde fuera (fachada de planta baja) la pone
     // el R-COL dueño de ese tramo del anillo (tres tramos contiguos: ningún robot cruza la casa); lo demás (interior, planta alta y
@@ -438,7 +475,7 @@
     const M2 = O.porMan, im2 = buscar(M2, tO), ma = M2[Math.max(0, im2 - 1)];
     // operarios: solo en turno (07:00–15:00)
     const hora = (7 + tO / 3600) % 24, turno = hora >= 7 && hora < 15;
-    O.ops.forEach((o, k) => { o.visible = turno && !!ma; if (ma) { const [x, z] = celda(ma.ci + (k ? 2 : -2)); o.position.set(x, yRob, z); o.rotation.y = -Math.atan2(ma.p.z - z, ma.p.x - x) + Math.PI / 2; } });
+    O.ops.forEach((o, k) => { o.visible = turno && !!ma; if (ma) { const [x, z] = celda(ma.ci + (k ? 2 : -2)); o.position.set(x, yRob, z); o.rotation.y = -Math.atan2(ma.p.z - z, ma.p.x - x); } /* mira a la pieza (el operario mira a +x) */ });
     if (!D.planOrd) D.planOrd = D.plan.plan.slice().sort((a, b) => a.inicio - b.inicio).map(q => ({ t: q.inicio * 3600, q }));
     const it = buscar(D.planOrd, tO), tarea2 = it ? D.planOrd[it - 1].q : null;
     infoObra = { t: tO, hora, dia: Math.floor(tO / 86400) + 1, turno, n: O.ord.length ? buscar(O.ord, tO) : 0, total: O.ord.length, tarea: tarea2 ? tarea2.nombre : '' };
@@ -553,10 +590,10 @@
     if (!pile.dataset.ok) { pile.innerHTML = ['plastico', 'rcd', 'pala'].map(k2 => `<div data-k="${k2}"><b class="cnt" style="color:${CC.dcon.CORRIENTES[k2].color}">0</b><span>${CC.dcon.CORRIENTES[k2].nombre.split(' · ')[0]}</span><small>${({ plastico: 'tableros, bloque PLAEX, perfiles, PET', rcd: `árido reciclado ${f(CC.dcon.opciones(NAT().d).aridoRCD * 100, 0)} % en i-Slab ◇`, pala: 'fibra en hormigón y bloque, perfiles ◇' })[k2]}</small></div>`).join('') + `<p class="tot">Natura traducida: <b>${f(B.total / 1000, 1)} t</b> desviadas · ${f(B.porM2, 0)} kg/m² útil</p>`; pile.dataset.ok = 1; }
     [...pile.querySelectorAll('div')].forEach(d => { d.classList.toggle('v', u > 0.7); d.querySelector('b').textContent = f(B[d.dataset.k] * k / 1000, d.dataset.k === 'pala' ? 2 : 1) + ' t'; }); }
   // reloj con tiempo bala: velocidad 1, baja a 0,1 entre u 0,2 y 0,42 y vuelve (integral numérica, función pura de u)
-  function relojMatrix(u, d) { const v = (x) => lerp(0.35, 0.1, sm(rango(x, 0, 0.18))) + 0.9 * sm(rango(x, 0.38, 0.5)); let a = 0; const n = 120, du = u / n; for (let i = 0; i < n; i++) a += v((i + 0.5) * du) * du; return a * d; }
+  function relojMatrix(u, d) { const v = (x) => lerp(0.5, 0.2, sm(rango(x, 0, 0.1))) + 0.6 * Math.exp(-(((x - 0.19) / 0.045) ** 2)) + 0.8 * sm(rango(x, 0.3, 0.42)); /* CC 4.4: más ritmo, tiempo bala con un golpe de velocidad al arrancar el vórtice */ let a = 0; const n = 120, du = u / n; for (let i = 0; i < n; i++) a += v((i + 0.5) * du) * du; return a * d; }
   // cámara del capítulo De cosas a casa: arranca en el plano final del estallido (ENLACE), entra en el remolino, tiempo bala y se abre
   // a una oblicua que orbita mientras se monta la casa; su último plano es el primero de los montones comparativos
-  function camTransf(u, tau) { const aE = Math.atan2(CONS.camFin[2], CONS.camFin[0]) + ENLACE.giro, ph = aE + 0.32 * tau, kIn = ease(rango(u, 0, 0.16)), kOut = ease(rango(u, 0.46, 0.7)), kFin = ease(rango(u, 0.7, 1));
+  function camTransf(u, tau) { const aE = Math.atan2(CONS.camFin[2], CONS.camFin[0]) + ENLACE.giro, ph = aE + 0.32 * tau + 0.75 * ease(rango(u, 0, 0.62)), kIn = ease(rango(u, 0, 0.16)), kOut = ease(rango(u, 0.46, 0.7)), kFin = ease(rango(u, 0.7, 1));
     const rC = lerp(lerp(lerp(ENLACE.r, 7, kIn), 19, kOut), 25, kFin), yC = lerp(lerp(lerp(ENLACE.h - E.yT, 3.6 + Math.sin(tau * 0.5) * 0.8, kIn), 10.5, kOut), 8.2, kFin), la = ph + 1.05 * (1 - kOut) * kIn;
     const tgt = [lerp(E.cx + Math.cos(la) * 10 * kIn, E.cx, kOut), E.yT + lerp(lerp(ENLACE.y - E.yT, 4.2, kIn), lerp(2.6, 3.2, kFin), kOut), lerp(E.cz + Math.sin(la) * 10 * kIn, E.cz, kOut)];
     return [E.cx + Math.cos(ph) * rC, E.yT + yC, E.cz + Math.sin(ph) * rC, tgt[0], tgt[1], tgt[2]]; }
@@ -598,10 +635,13 @@
       // CC 4.2 · después del montaje: montones comparativos (botellas, vasos) y fardos; uo = reloj del guion anterior (sin las sillas)
       const uo = 0.27 + u * 0.73; amb = ambiente('dia', 'oro', sm(rango(uo, 0.27, 0.4))); const D = NAT(), cifra = E.cifras; casaCompleta(D, 0, 0, 0);
       E.g.visible = true; PRADO.visible = true; PRADO.position.set(E.cx, E.yT, E.cz); PRADO.scale.set(1, 1, 1); E.sillas(0); E.hundirSillas(1);
-      const kB = rango(uo, 0.29, 0.53), kP = rango(uo, 0.55, 0.78), hunde = 0; // CC 4.3: los montones se quedan para el plano comparativo final (casa, botellas, vasos y fardos)
+      const pre = E.MB.userData.dk || 0, kB = lerp(-pre, 1, rango(uo, 0.27, 0.53)), kP = lerp(-pre, 1, rango(uo, 0.5, 0.78)), hunde = 0; /* CC 4.4: preámbulo de caída (los primeros ya vienen del cielo) */ // CC 4.3: los montones se quedan para el plano comparativo final (casa, botellas, vasos y fardos)
       E.crecer(E.MB, kB * 1, Tg); E.crecer(E.MP, kP, Tg); E.MB.position.y = E.yT - hunde * E.MB.userData.h * 1.15; E.MP.position.y = E.yT - hunde * E.MP.userData.h * 1.15; E.MB.visible = E.MB.visible && hunde < 0.99; E.MP.visible = E.MP.visible && hunde < 0.99;
-      const lluv = (L, Mn, r, on) => { L.visible = on; if (!on) return; const p = Mn.position; L.pintar(Tg, { origen: [p.x - r * 0.9, E.yT + 15, p.z + r * 1.9], caja: [r * 1.4, 2, r * 0.95], vel: [0, -5, 0], disp: [0.8, 0.8, 0.8], g: -9.81, vidaA: 2.2, vidaB: 3.0, tope: E.yT + 0.06, escala: 1, giro: 8 }); };
-      lluv(E.lluviaB, E.MB, E.MB.userData.r, uo > 0.3 && uo < 0.54); lluv(E.lluviaP, E.MP, E.MP.userData.r, uo > 0.56 && uo < 0.79); E.apilar(rango(uo, 0.8, 0.97));
+      // CC 4.4 · lluvia en todo el entorno a la vez: nace a 30–36 m (fuera de plano), cae en caída libre, se queda quieta en la hierba y se
+      // hunde al final de su vida; empieza y deja de nacer en instantes fijos (t0, t1), así nadie aparece a media altura
+      const tDe = (x) => C.a + (x - 0.27) / 0.73 * C.d, VIDA = 3.4;
+      const lluv = (L, a, b) => { const on = uo > a && Tg < tDe(b) + VIDA + 0.2; L.visible = on; if (!on) return; L.pintar(Tg, { origen: [E.cx, E.yT + 33, E.cz + 8], caja: [190, 6, 190], vel: [0, -7, 0], disp: [1.2, 1.5, 1.2], g: -9.81, vidaA: 3.0, vidaB: VIDA, t0: tDe(a), t1: tDe(b), tope: E.yT + 0.07, yMin: -1e9, escala: 1, giro: 7, fin: 0.7 }); };
+      lluv(E.lluviaB, 0.27, 0.5); lluv(E.lluviaP, 0.5, 0.75); E.apilar(rango(uo, 0.8, 0.97));
       const c = new T.Vector3(E.cx, E.yT, E.cz), mb = E.MB.position, mp = E.MP.position;
       const rb = E.MB.userData.r, rp = E.MP.userData.r, cT = camTransf(1, relojMatrix(1, CAP.find(q => q.id === 'transformacion').d)); // primer plano = último del montaje
       // CC 4.3 · cámaras a media altura y cerca del montón, con el chorro de vertido en el plano; al final, plano comparativo de conjunto
@@ -623,7 +663,7 @@
     } else if (modulo) {
       const Mo = MOD[C.id]; maquetaMod(Mo, false); Mo.g.position.set(0, 0, 0); Mo.g.scale.setScalar(1); Mo.g.rotation.set(0, 0, 0); const r = Mo.actualizar(u, Tg, noche); amb = ambiente(r.amb[0], r.amb[1], r.amb[2]); camino(r.K, r.uK != null ? r.uK : u); rs = r.rs; hudMod(r.h);
       if (r.seg != null) { const key = C.id + ':' + r.seg; if (key !== segPrev) { if (segPrev.startsWith(C.id + ':')) saltar = true; segPrev = key; } } fundMod = r.fund || 0; // corte limpio entre planos del módulo
-      if (r.hub && HUBM) Object.entries(r.hub).forEach(([k, p]) => { const B = HUBM[k]; if (!B) return; B.visible = true; B.scale.setScalar(1); B.position.set(p.x, 0, p.z); B.rotation.y = 0; }); // hub integral: fábricas a escala real junto al gestor
+      if (r.hub && HUBM) Object.entries(r.hub).forEach(([k, p]) => { const B = HUBM[k]; if (!B) return; B.visible = true; B.scale.setScalar(1); B.position.set(p.x, 0.05, p.z); B.rotation.y = 0; }); /* CC 4.4: 5 cm sobre la losa y las marcas del gestor (0 y 0,02 m): sin caras coplanarias que parpadeen */ // hub integral: fábricas a escala real junto al gestor
       if (r.h.barras) panel(`<div class="tarjeta"><div class="fam">Salidas del triaje · fracción en masa ◇</div>${r.h.barras.map(b => `<div class="barra-f"><span>${b.n}</span><i style="width:${(b.p * 260).toFixed(0)}px;background:${b.c}"></i><b>${f(b.p * 100, 0)} %</b></div>`).join('')}<em>Entrada 12,1 t · los porcentajes son de proyecto ◇; los lotes se concilian por pesada en destino.</em></div>`, 'barras' + C.id); else panel('', '');
       pp.umbral = 1.0;
     } else if (C.id === 'pala') {
@@ -804,7 +844,7 @@
     AERO.out.forEach(a => { a.rotor.rotation.z = Tg * 0.9 + a.fase; a.luz.visible = (Math.floor(Tg * 1.2 + a.fase) % 2) === 0; });
     // instalaciones en maqueta horneada: una malla por material (se hace una vez, la primera vez que se entra)
     // CC 4.0 · hub integral: gestor y fábricas juntos, a 1:2, con la misma disposición que en su capítulo (las fábricas son las maquetas del hub)
-    const colocaT = (k, B) => { const p = FIN.NODOS[k]; B.scale.setScalar(0.5); B.position.set(p.x, 0.24, p.z); B.rotation.y = 0; }; /* la solera de la maqueta queda por encima del patio y de las calles */
+    const colocaT = (k, B) => { const p = FIN.NODOS[k]; B.scale.setScalar(0.5); B.position.set(p.x, k === 'cgm' ? 0.24 : 0.27, p.z); B.rotation.y = 0; }; /* la solera de la maqueta queda por encima del patio y de las calles; CC 4.4: las fábricas, 3 cm sobre la losa del gestor */
     if (!FIN.maq) { FIN.maq = {}; ['cgm', 'tablero', 'plaex', 'islab'].forEach(k => { let B; if (k === 'cgm') { const Mo = MOD.cgm; maquetaMod(Mo, true, 0.66, Tg); Mo.g.position.set(0, 0, 0); Mo.g.scale.setScalar(1); Mo.g.rotation.set(0, 0, 0); B = TR.hornearMaqueta(Mo); escena.add(B); Mo.g.visible = false; } else B = HUBM[k];
       colocaT(k, B); FIN.maq[k] = B; B.updateMatrixWorld(true); TERR.sitio(new T.Box3().setFromObject(B)); }); }
     Object.entries(FIN.maq).forEach(([k, B]) => { colocaT(k, B); B.visible = true; }); TERR.pintar(u, Tg, noche);
@@ -927,6 +967,7 @@
   window.TRAILER._obra = () => OBRA; /* diagnóstico: robots y listas de montaje */
   window.TRAILER._mod = () => MOD; /* diagnóstico: módulos industriales */
   window.TRAILER._terr = () => ({ TERR, FIN, DATA }); /* diagnóstico: territorio */
+  window.TRAILER._cam = () => ({ cam, escena, HUBM }); /* diagnóstico: cámara y escena */
   window.TRAILER.medir = (tt, n = 20) => { const gl = R.getContext(); ir(tt); actualizar(t, 0.016); post.render(escena, cam, { tiempo: 0 }); gl.finish(); const t0 = performance.now();
     for (let i = 0; i < n; i++) { const r = actualizar(t + i * 0.05, 0.05); cam.position.copy(deseo.p); cam.lookAt(deseo.o); post.render(escena, cam, { umbral: r.pp.umbral, bloom: r.amb.bloom, exposicion: r.amb.exp, tiempo: i, fundido: 0 }); }
     gl.finish(); return +((performance.now() - t0) / n).toFixed(1); };
