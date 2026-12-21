@@ -43,7 +43,7 @@
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
       const agua = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x23495a, roughness: 0.06, metalness: 0.45 })); agua.receiveShadow = true; g.add(agua); }
     // carreteras (cinta de asfalto con eje) y camiones por flujo
-    const RUTAS = [[N.ciudad, [-90, 110], N.cgm], [N.eolico, [-60, -50], N.plaex], [N.islab, [-50, 44], N.casas], [N.plaex, [-48, -4], N.casas], [N.casas, [2, 42]], [N.tablero, [-160, -60], [-60, -80], N.eolico]] /* CC 4.0: el hub (gestor + fábricas) reparte al barrio */.map(r => r.map(p => p.isVector3 ? new T.Vector3(p.x, 0.07, p.z) : new T.Vector3(p[0], 0.07, p[1])));
+    const H = N.cgm, RUTAS = [[[-104, 128], [-135, 98], [H.x + 15, H.z + 18], [H.x + 10, H.z + 8]], [N.eolico, [-60, -50], [N.plaex.x + 32, N.plaex.z - 6]], [[N.islab.x + 25, N.islab.z + 13], [-66, 46], [-60, 22]], [[N.plaex.x + 32, N.plaex.z - 6], [-64, -12], [-59, -10]], [[2, 52], [0, 90], [-8, 122]], [[N.tablero.x + 19, N.tablero.z + 7], [-130, -30], [-60, -80], N.eolico]] /* CC 4.3: de borde a borde de parcela; ninguna entra en una nave ni cruza las casas del barrio */.map(r => r.map(p => p.isVector3 ? new T.Vector3(p.x, 0.07, p.z) : new T.Vector3(p[0], 0.07, p[1])));
     const asf = K.mS(0xffffff, { roughness: 0.92, map: OB.tex.asfalto(60) }), raya = K.brillo(0xf2f2f2, 0.9);
     const curvas = RUTAS.map(pts => { const cur = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.2), L = cur.getLength(), n = Math.max(8, Math.round(L / 4)), pos = [], idx = [], ry = [];
       for (let i = 0; i <= n; i++) { const p = cur.getPointAt(i / n), tg = cur.getTangentAt(i / n), nx = -tg.z, nz = tg.x; pos.push(p.x + nx * 3.4, 0.07, p.z + nz * 3.4, p.x - nx * 3.4, 0.07, p.z - nz * 3.4); if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
@@ -90,24 +90,26 @@
       for (let k = 0; k < 3; k++) { const p = K.caja(1.6, 27, 0.35, K.mS(0xf2f4f6, { roughness: 0.4 }), 0, 13.5, 0, null); const hh = new T.Group(); hh.rotation.z = k * 2.094; hh.add(p); rotor.add(hh); } a.rotation.y = 0.6; g.add(a); return { rotor, fase: i }; });
     // ---------- parcelas de las instalaciones: patio, vallado, aparcamiento y cinturón de árboles (no son islas) ----------
     const sitios = []; const cemento = K.mS(0xbab4a8, { roughness: 0.9, map: OB.tex.hormigon(30) });
+    // CC 4.3 · puertas en el vallado donde entra una carretera; árboles y coches del patio fuera del paso de los camiones
+    const enRuta = (x, z, m) => cerca.some(q => Math.hypot(x - q.x, z - q.z) < m), segRuta = (a, b, c, d, m) => cerca.some(q => { const vx = c - a, vz = d - b, L2 = vx * vx + vz * vz || 1, f = cl(((q.x - a) * vx + (q.z - b) * vz) / L2); return Math.hypot(q.x - a - vx * f, q.z - b - vz * f) < m; });
     const sitio = (box) => { const x0 = box.min.x - 8, x1 = box.max.x + 8, z0 = box.min.z - 8, z1 = box.max.z + 8, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, L = x1 - x0, W = z1 - z0;
       const patio = new T.Mesh(new T.PlaneGeometry(L, W).rotateX(-Math.PI / 2), cemento); patio.position.set(cx, 0.1, cz); patio.receiveShadow = true; g.add(patio);
       const per = 2 * (L + W), np = Math.floor(per / 4), postes = new T.InstancedMesh(new T.BoxGeometry(0.12, 2.0, 0.12).translate(0, 1, 0), K.mS(0x6b7178, { metalness: 0.6, roughness: 0.4 }), np), malla = []; let k = 0;
       const borde = (s2) => { if (s2 < L) return [x0 + s2, z0]; s2 -= L; if (s2 < W) return [x1, z0 + s2]; s2 -= W; if (s2 < L) return [x1 - s2, z1]; s2 -= L; return [x0, z1 - s2]; };
-      for (let i = 0; i < np; i++) { const [x, z] = borde(i * 4); dummy.position.set(x, 0, z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); postes.setMatrixAt(k++, dummy.matrix); } g.add(postes);
-      [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]].forEach(([a, b, c, d], i) => { if (i === 2) return; const m = new T.Mesh(new T.PlaneGeometry(Math.hypot(c - a, d - b), 1.8), K.mats().malla); m.position.set((a + c) / 2, 1.0, (b + d) / 2); m.rotation.y = -Math.atan2(d - b, c - a); g.add(m); });
+      for (let i = 0; i < np; i++) { const [x, z] = borde(i * 4); dummy.position.set(x, 0, z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(enRuta(x, z, 5.5) ? 0.0001 : 1); dummy.updateMatrix(); postes.setMatrixAt(k++, dummy.matrix); } g.add(postes);
+      [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]].forEach(([a, b, c, d], i) => { if (i === 2 || segRuta(a, b, c, d, 5.5)) return; const m = new T.Mesh(new T.PlaneGeometry(Math.hypot(c - a, d - b), 1.8), K.mats().malla); m.position.set((a + c) / 2, 1.0, (b + d) / 2); m.rotation.y = -Math.atan2(d - b, c - a); g.add(m); });
       const nA = Math.floor(per / 9), arb = new T.InstancedMesh(new T.IcosahedronGeometry(2.2, 1).translate(0, 4, 0), K.mS(0xffffff, { roughness: 0.9, flatShading: true }), nA); let n2 = 0;
-      for (let i = 0; i < nA; i++) { const s2 = i * 9 + 4, [x, z] = borde(s2); const ox = x === x0 ? -4 : x === x1 ? 4 : 0, oz = z === z0 ? -4 : z === z1 ? 4 : 0; if (Math.abs(oz) > 0 && z === z1 && Math.abs(x - cx) < 14) continue; dummy.position.set(x + ox, 0, z + oz); dummy.rotation.set(0, i, 0); const sc = 0.8 + R3() * 0.6; dummy.scale.set(sc, sc, sc); dummy.updateMatrix(); arb.setMatrixAt(n2, dummy.matrix); arb.setColorAt(n2++, new T.Color().setHSL(0.26 + R3() * 0.06, 0.4, 0.22 + R3() * 0.1)); }
+      for (let i = 0; i < nA; i++) { const s2 = i * 9 + 4, [x, z] = borde(s2); const ox = x === x0 ? -4 : x === x1 ? 4 : 0, oz = z === z0 ? -4 : z === z1 ? 4 : 0; if (Math.abs(oz) > 0 && z === z1 && Math.abs(x - cx) < 14) continue; if (enRuta(x + ox, z + oz, 7)) continue; dummy.position.set(x + ox, 0, z + oz); dummy.rotation.set(0, i, 0); const sc = 0.8 + R3() * 0.6; dummy.scale.set(sc, sc, sc); dummy.updateMatrix(); arb.setMatrixAt(n2, dummy.matrix); arb.setColorAt(n2++, new T.Color().setHSL(0.26 + R3() * 0.06, 0.4, 0.22 + R3() * 0.1)); }
       arb.count = n2; arb.castShadow = true; g.add(arb);
-      const coches = new T.InstancedMesh(new T.BoxGeometry(4.2, 1.4, 1.9).translate(0, 0.7, 0), K.mS(0xffffff, { roughness: 0.35, metalness: 0.5 }), 14); for (let i = 0; i < 14; i++) { dummy.position.set(x0 + 6 + (i % 7) * 2.6, 0.06, z1 - 4 - Math.floor(i / 7) * 5.5); dummy.rotation.set(0, Math.PI / 2, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); coches.setMatrixAt(i, dummy.matrix); coches.setColorAt(i, new T.Color().setHSL(R3(), 0.3, 0.3 + R3() * 0.5)); } g.add(coches);
+      const coches = new T.InstancedMesh(new T.BoxGeometry(4.2, 1.4, 1.9).translate(0, 0.7, 0), K.mS(0xffffff, { roughness: 0.35, metalness: 0.5 }), 14); for (let i = 0; i < 14; i++) { dummy.position.set(x0 + 6 + (i % 7) * 2.6, 0.06, z1 - 4 - Math.floor(i / 7) * 5.5); dummy.rotation.set(0, Math.PI / 2, 0); dummy.scale.setScalar(enRuta(dummy.position.x, dummy.position.z, 5) ? 0.0001 : 1); dummy.updateMatrix(); coches.setMatrixAt(i, dummy.matrix); coches.setColorAt(i, new T.Color().setHSL(R3(), 0.3, 0.3 + R3() * 0.5)); } g.add(coches);
       sitios.push(patio); };
     // aves: bandadas que planean sobre el barrio
     const NA = 60, ave = (() => { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, -0.5, 0, 0.9, -0.15, 0, 0, 0, 0, 0, -0.15, 0, 0, -0.5, 0, -0.9], 3)); geo.computeVertexNormals(); return geo; })();
     const aves = new T.InstancedMesh(ave, new T.MeshBasicMaterial({ color: 0x1b2026, side: T.DoubleSide }), NA); aves.frustumCulled = false; g.add(aves); const SA = new Float32Array(NA * 4); for (let i = 0; i < SA.length; i++) SA[i] = R();
     function pintar(u, t, noche) {
       g.visible = true;
-      CAMS.forEach((c, i) => { const cur = curvas[c.r]; let s = (c.off + c.dir * t * c.v / cur.L) % 1; if (s < 0) s += 1; cur.getPointAt(s, fP); cur.getTangentAt(s, fT); if (c.dir < 0) fT.negate(); const a = Math.atan2(-fT.z, fT.x), side = 1.7 * c.dir, px = fP.x + fT.z * side, pz = fP.z - fT.x * side;
-        dummy.rotation.set(0, a, 0); dummy.scale.setScalar(1); dummy.position.set(px + Math.cos(a) * 3.6, 1.6, pz - Math.sin(a) * 3.6); dummy.updateMatrix(); camC.setMatrixAt(i, dummy.matrix);
+      CAMS.forEach((c, i) => { const cur = curvas[c.r]; let s = (c.off + c.dir * t * c.v / cur.L) % 1; if (s < 0) s += 1; const dentro = s > 0.025 && s < 0.975; /* en los extremos entra en la parcela: no se ve el salto al reiniciar */ cur.getPointAt(s, fP); cur.getTangentAt(s, fT); if (c.dir < 0) fT.negate(); const a = Math.atan2(-fT.z, fT.x), side = 1.7 * c.dir, px = fP.x + fT.z * side, pz = fP.z - fT.x * side;
+        dummy.rotation.set(0, a, 0); dummy.scale.setScalar(dentro ? 1 : 0.0001); dummy.position.set(px + Math.cos(a) * 3.6, 1.6, pz - Math.sin(a) * 3.6); dummy.updateMatrix(); camC.setMatrixAt(i, dummy.matrix);
         dummy.position.set(px - Math.cos(a) * 1.4, 1.9, pz + Math.sin(a) * 1.4); dummy.updateMatrix(); camB.setMatrixAt(i, dummy.matrix); dummy.position.set(px + Math.cos(a) * 0.6, 0.6, pz - Math.sin(a) * 0.6); dummy.updateMatrix(); camR.setMatrixAt(i, dummy.matrix); });
       camC.instanceMatrix.needsUpdate = camB.instanceMatrix.needsUpdate = camR.instanceMatrix.needsUpdate = true;
       focos.material.color.setRGB(1, 0.85, 0.6).multiplyScalar(0.15 + noche * 3.2);
@@ -115,6 +117,6 @@
         dummy.position.set(cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr); dummy.rotation.set(0, -a + (bandada === 1 ? Math.PI : 0), Math.sin(t * 6 + i) * 0.5); dummy.scale.setScalar(1.6); dummy.updateMatrix(); aves.setMatrixAt(i, dummy.matrix); }
       aves.instanceMatrix.needsUpdate = true; molinos.forEach(m => { m.rotor.rotation.z = t * 0.8 + m.fase; });
     }
-    return { g, pintar, sitio, altura };
+    return { g, pintar, sitio, altura, camiones: camB, ruta: cerca }; // camiones: diagnóstico; ruta: puntos de las carreteras (para no plantar árboles encima)
   };
 })(window);

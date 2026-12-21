@@ -169,8 +169,8 @@
       M.pintar(kM, t); M.position.set(Math.sin(t * 47) * 0.07 * tiembla, 0, Math.cos(t * 53) * 0.07 * tiembla); vetas.position.copy(M.position); vetas.scale.setScalar(1.004 * sE); vetas.visible = kM > 0.01;
       vetas.material.opacity = 0.7 * sm(rango(v, 0.02, 0.1)) * (1 - sm(rango(v, 0.13, 0.22))) * (0.6 + 0.4 * Math.sin(t * 31));
       pintarGente(1, t); pintarNaturaleza(1 - sm(rango(v, 0.05, 0.22)), sE);
-      luzN.intensity = 900 * sm(rango(v, 0.03, 0.13)) * (1 - sm(rango(v, 0.26, 0.5))) * (0.85 + 0.15 * Math.sin(t * 23));
-      [[onda, 0.11, 0.36, 46], [onda2, 0.15, 0.44, 34]].forEach(([o, a, b, rMax]) => { const k = rango(v, a, b); o.visible = k > 0 && k < 1; o.scale.setScalar(2 + rMax * (1 - (1 - k) * (1 - k))); o.material.opacity = (1 - k) * 0.85; });
+      luzN.intensity = 420 * sm(rango(v, 0.03, 0.13)) * (1 - sm(rango(v, 0.26, 0.5))) * (0.85 + 0.15 * Math.sin(t * 23));
+      [[onda, 0.11, 0.36, 46], [onda2, 0.15, 0.44, 34]].forEach(([o, a, b, rMax]) => { const k = rango(v, a, b); o.visible = k > 0 && k < 1; o.scale.setScalar(2 + rMax * (1 - (1 - k) * (1 - k))); o.material.opacity = (1 - k) * 0.6; });
       polvoE.visible = true; polvoE.pintar(t, { origen: [0, 0.4, 0], caja: [RM * 1.6, 0.6, RM * 1.6], vel: [0, 1.6, 0], disp: [2.6, 0.6, 2.6], g: 0.05, vidaA: 2.2, vidaB: 3.4, escala: 2.6, crece: 1.3, giro: 0.4, t0: t - (v - 0.09) * 8.8, t1: t - (v - 0.42) * 8.8 });
       return { r: RM, h: M.userData.h };
     }
